@@ -1,6 +1,12 @@
 
 # Files Viewer
 
+## Version 2026.12.20f
+
+### Fixed
+- List view rows no longer take Unraid's dark table striping (unreadable text in light mode)
+- Docked terminal no longer pushes the status bar out of the panel
+
 ## Version 2026.12.20e
 
 ### Changed

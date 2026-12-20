@@ -2,12 +2,12 @@
 <!DOCTYPE PLUGIN [
  <!ENTITY name      "filesviewer">
  <!ENTITY author    "Lazaros Chalkidis">
- <!ENTITY version   "2026.12.20e">
+ <!ENTITY version   "2026.12.20f">
  <!ENTITY branch    "main">
  <!ENTITY gitURL    "https://github.com/leesonaa/unraid-filesviewer">
 <!ENTITY pluginURL "&gitURL;/raw/&branch;/packages/&name;-&version;.txz">
  <!ENTITY selfURL   "https://raw.githubusercontent.com/leesonaa/unraid-filesviewer/&branch;/&name;.plg">
- <!ENTITY md5       "748533f9d54114790b3184a7af6748b8">
+ <!ENTITY md5       "ebecf389d3aca1a264758552363103b2">
  <!ENTITY launch    "Settings/FilesViewerSettings">
 ]>
 
@@ -27,6 +27,12 @@ A file browser and manager. Previews files and manages daily tasks. Deletes file
 <![CDATA[
 
 # Files Viewer
+
+## Version 2026.12.20f
+
+### Fixed
+- List view rows no longer take Unraid's dark table striping (unreadable text in light mode)
+- Docked terminal no longer pushes the status bar out of the panel
 
 ## Version 2026.12.20e
 

@@ -2115,3 +2115,22 @@ a.fv-nav__btn { display: inline-flex; align-items: center; justify-content: cent
 .fv-term__bar span { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fv-term__bar button { background: transparent !important; border: 0 !important; color: #e4e7eb !important; font-size: 1.8rem; line-height: 1; padding: 0 .4rem !important; min-width: 0 !important; cursor: pointer; }
 .fv-term iframe { flex: 1 1 auto; width: 100%; border: 0; background: #000; min-height: 0; }
+
+/* ---- beat Unraid's own table striping / colours ---- */
+.fv-wrapper table.fv-fo, .fv-wrapper .fv-fo table { background: transparent !important; }
+.fv-wrapper .fv-fo tr, .fv-wrapper .fv-fo td, .fv-wrapper .fv-fo th,
+.fv-wrapper .fv-fo tbody tr:nth-child(odd) td, .fv-wrapper .fv-fo tbody tr:nth-child(even) td {
+  background: transparent !important; color: var(--fv-text) !important;
+}
+.fv-wrapper .fv-fo th { color: var(--fv-text-mid) !important; }
+.fv-wrapper .fv-fo__row--up td { color: var(--fv-text-dim) !important; }
+.fv-wrapper .fv-fo__row:hover td { background: var(--fv-bg-subtle) !important; }
+.fv-wrapper .fv-fo__row.selected td, .fv-wrapper .fv-fo__row.selected:hover td { background: var(--fv-sel, rgba(66,165,245,.14)) !important; }
+.fv-dsm .fv-fo__row:hover td { background: #eef4fc !important; }
+.fv-dsm .fv-fo__row.selected td, .fv-dsm .fv-fo__row.selected:hover td { background: #dbe9fb !important; }
+
+/* ---- terminal / status must never be pushed out of the panel ---- */
+.fv-wrapper .fv-preview { min-height: 0 !important; }
+.fv-wrapper .fv-grid, .fv-wrapper .fv-main { min-height: 0; }
+.fv-wrapper .fv-term { max-height: 70%; }
+.fv-wrapper .fv-status { flex: 0 0 auto; }

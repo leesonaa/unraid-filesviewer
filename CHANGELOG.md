@@ -1,6 +1,11 @@
 
 # Files Viewer
 
+## Version 2026.12.20b
+
+### Changed
+- Light Synology-style skin (no longer follows the Unraid dark theme), icon nav buttons, path bar with folder icon, search with magnifier, tree shows disks directly, Chinese strings override Unraid's own wording
+
 ## Version 2026.12.20a
 
 ### Changed

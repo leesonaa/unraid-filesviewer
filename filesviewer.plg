@@ -2,12 +2,12 @@
 <!DOCTYPE PLUGIN [
  <!ENTITY name      "filesviewer">
  <!ENTITY author    "Lazaros Chalkidis">
- <!ENTITY version   "2026.12.20a">
+ <!ENTITY version   "2026.12.20b">
  <!ENTITY branch    "main">
  <!ENTITY gitURL    "https://github.com/leesonaa/unraid-filesviewer">
 <!ENTITY pluginURL "&gitURL;/raw/&branch;/packages/&name;-&version;.txz">
  <!ENTITY selfURL   "https://raw.githubusercontent.com/leesonaa/unraid-filesviewer/&branch;/&name;.plg">
- <!ENTITY md5       "5ff5acda55898b666140f414229ee68d">
+ <!ENTITY md5       "c53897a5bbe18e9a19b5f466d8bce5cd">
  <!ENTITY launch    "Settings/FilesViewerSettings">
 ]>
 
@@ -27,6 +27,11 @@ A file browser and manager. Previews files and manages daily tasks. Deletes file
 <![CDATA[
 
 # Files Viewer
+
+## Version 2026.12.20b
+
+### Changed
+- Light Synology-style skin (no longer follows the Unraid dark theme), icon nav buttons, path bar with folder icon, search with magnifier, tree shows disks directly, Chinese strings override Unraid's own wording
 
 ## Version 2026.12.20a
 

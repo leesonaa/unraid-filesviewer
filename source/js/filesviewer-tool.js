@@ -23,8 +23,7 @@
     var _T0 = (typeof window._ === 'function') ? window._ : function (t) { return t; };
     var _ZH = _cfg.zh || {};
     function T(t) {
-        var r = _T0(t);
-        return (r === t && Object.prototype.hasOwnProperty.call(_ZH, t)) ? _ZH[t] : r;
+        return Object.prototype.hasOwnProperty.call(_ZH, t) ? _ZH[t] : _T0(t);
     }
     function tf(t) {
         var a = arguments, i = 0;
@@ -867,7 +866,7 @@
         if (!crumbs || !crumbs.length) {
             return '<span class="fv-crumb cur">' + T('Roots') + '</span>';
         }
-        var html = '<span class="fv-crumb-label">' + T('Path') + ':</span>';
+        var html = '';
         if (hasManyRoots) {
             html += '<a class="fv-crumb" data-path="">' + T('Roots') + '</a><span class="fv-crumb-sep">/</span>';
         }
@@ -3946,7 +3945,12 @@
         }
         h += '<div class="fv-tr__grp">' + T('Storage') + '</div>';
         var roots = _roots.length ? _roots : [];
-        roots.forEach(function (r) {
+        if (roots.length === 1) {
+            _treeOpen[roots[0]] = true;
+            if (!_treeKids[roots[0]] && !_treeLoading[roots[0]]) treeLoad(roots[0]).then(treeRender);
+            var k0 = _treeKids[roots[0]] || [];
+            for (var q = 0; q < k0.length; q++) h += treeRow(k0[q].path, k0[q].name, 0, true, FOLDER_DSM) + treeKidsHtml(k0[q].path, 1);
+        } else roots.forEach(function (r) {
             h += treeRow(r, r.replace(/^.*\//, '') || r, 0, true, FOLDER_DSM) + treeKidsHtml(r, 1);
         });
         if (_recycleOn) h += '<div class="fv-tr__grp"> </div>' + treeRow('', T('Recycle Bin'), 0, false, FILE_SVG, 'bin');

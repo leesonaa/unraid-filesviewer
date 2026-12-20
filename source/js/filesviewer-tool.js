@@ -544,6 +544,10 @@
     var FILE_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 2h7l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm7 1.5V8h4.5z"/></svg>';
     var FOLDER_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>';
 
+    var FOLDER_DSM = '<svg width="22" height="18" viewBox="0 0 64 52" aria-hidden="true">' +
+        '<path style="fill:var(--fv-folder-a)" d="M4 8a4 4 0 0 1 4-4h14l6 6h28a4 4 0 0 1 4 4v28a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/>' +
+        '<path style="fill:var(--fv-folder-b)" d="M4 20a4 4 0 0 1 4-4h48a4 4 0 0 1 4 4v22a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/></svg>';
+
     var ICON_COLOR = {
         img: '#1f7ae0', code: '#2f6fe0', md: '#7c3aed', pdf: '#d83a2c',
         audio: '#d98a1f', video: '#2a82d6', arch: '#4b5563', bin: '#4b5563',
@@ -570,6 +574,15 @@
         '</svg>';
         return svg + '<span class="fv-doc__tag" style="color:' + color + ';font-size:' + fs + 'px">' + esc(tag) + '</span>';
     }
+
+    function fileBadge(e) {
+        var cat = e.category || 'bin';
+        var color = (cat === 'bin') ? extColorDark(e.ext) : (ICON_COLOR[cat] || '#4b5563');
+        var ext = String(e.ext || '').replace(/^\./, '');
+        var tag = ext ? ext.toUpperCase().slice(0, 4) : (CAT_TAG[cat] || 'FILE');
+        return '<span class="fv-badge" style="background:' + color + '" aria-hidden="true">' + esc(tag) + '</span>';
+    }
+    function entryIcon(e) { return e.is_dir ? FOLDER_DSM : fileBadge(e); }
 
     var _listEl, _crumbEl, _bodyEl, _titleEl, _countEl, _pvTypeEl, _pvToolsEl, _filterEl, _pvEl, _pvCloseEl, _dlBtn, _wrapBtn, _rawBtn;
     var _filterWideEl = null, _filterNarrowEl = null, _sideBtn = null;
@@ -653,7 +666,7 @@
         if (_lastParent) {
             h += '<tr class="fv-fo__row fv-fo__row--up" data-path="' + esc(_lastParent) + '" data-dir="1">' +
                    (pick ? '<td class="fv-fo__c"></td>' : '') +
-                   '<td colspan="' + (pick ? cols - 1 : cols) + '"><span class="fv-fo__ico">' + FOLDER_SVG + '</span>..</td></tr>';
+                   '<td colspan="' + (pick ? cols - 1 : cols) + '"><span class="fv-fo__ico">' + FOLDER_DSM + '</span>..</td></tr>';
         }
         for (var i = 0; i < rows.length; i++) h += foRowHtml(rows[i], pick);
         if (!rows.length) {
@@ -661,6 +674,42 @@
                  (q === '' ? T('This folder is empty.') : T('Nothing matches the filter.')) + '</td></tr>';
         }
         return h + '</tbody></table></div>';
+    }
+
+    var VIEW_KEY = 'filesviewer:view';
+    var _viewMode = (function () { try { return localStorage.getItem(VIEW_KEY) === 'grid' ? 'grid' : 'list'; } catch (e) { return 'list'; } })();
+
+    function iconViewHtml() {
+        var q = (_filterEl && _filterEl.value) ? _filterEl.value.trim().toLowerCase() : '';
+        var rows = [];
+        for (var n = 0; n < _lastEntries.length; n++) {
+            if (q === '' || _lastEntries[n].name.toLowerCase().indexOf(q) !== -1) rows.push(_lastEntries[n]);
+        }
+        if (!rows.length && !_lastParent) return '';
+        var h = '<div class="fv-ic">';
+        if (_lastParent) {
+            h += '<div class="fv-ic__item fv-ic__item--up" data-path="' + esc(_lastParent) + '" data-dir="1">' +
+                   '<div class="fv-ic__pic">' + FOLDER_DSM + '</div><div class="fv-ic__name">..</div></div>';
+        }
+        for (var i = 0; i < rows.length; i++) {
+            var e = rows[i];
+            h += '<div class="fv-ic__item' + (_selected[e.path] ? ' selected' : '') + '" data-path="' + esc(e.path) + '"' +
+                   ' data-dir="' + (e.is_dir ? '1' : '0') + '" title="' + esc(e.name) + '">' +
+                   '<div class="fv-ic__pic">' + entryIcon(e) + '</div><div class="fv-ic__name">' + esc(e.name) + '</div></div>';
+        }
+        if (!rows.length) {
+            h += '<div class="fv-fo__none" style="grid-column:1/-1">' + (q === '' ? T('This folder is empty.') : T('Nothing matches the filter.')) + '</div>';
+        }
+        return h + '</div>';
+    }
+
+    function setView(mode) {
+        _viewMode = (mode === 'grid') ? 'grid' : 'list';
+        try { localStorage.setItem(VIEW_KEY, _viewMode); } catch (e) {}
+        var bl = document.getElementById('fv-view-list'), bg = document.getElementById('fv-view-grid');
+        if (bl) bl.setAttribute('aria-pressed', _viewMode === 'list' ? 'true' : 'false');
+        if (bg) bg.setAttribute('aria-pressed', _viewMode === 'grid' ? 'true' : 'false');
+        if (!_previewFile && !paneOpen() && !_split) { _bodyEl.innerHTML = EMPTY_HTML; showFolderOverview(); }
     }
 
     function thHtml(key, label, cls) {
@@ -682,7 +731,7 @@
         return '<tr class="fv-fo__row' + (_selected[e.path] ? ' selected' : '') + '"' +
                  ' data-path="' + esc(e.path) + '" data-dir="' + (e.is_dir ? '1' : '0') + '">' +
                  (pick ? '<td class="fv-fo__c"><input type="checkbox" class="fv-focb"' + (_selected[e.path] ? ' checked' : '') + ' aria-label="' + T('Select') + '"></td>' : '') +
-                 '<td class="fv-fo__nm"><span class="fv-fo__ico">' + (e.is_dir ? FOLDER_SVG : FILE_SVG) + '</span>' + esc(e.name) + '</td>' +
+                 '<td class="fv-fo__nm"><span class="fv-fo__ico">' + entryIcon(e) + '</span>' + esc(e.name) + '</td>' +
                  '<td>' + esc(ty) + '</td>' +
                  '<td class="fv-fo__r">' + sizeCell(e) + '</td>' +
                  '<td>' + (e.mtime ? fmtDate(e.mtime) : '') + '</td>' +
@@ -740,7 +789,7 @@
     function paneOpen() { return _uploadMode || _spaceMode || _searchMode || _recycleMode; }
     function showFolderOverview() {
         if (_split || !_bodyEl || paneOpen()) return;
-        var h = folderOverviewHtml();
+        var h = (_viewMode === 'grid') ? iconViewHtml() : folderOverviewHtml();
         if (h) { _bodyEl.innerHTML = h; syncTableChecks(); }
     }
 
@@ -748,6 +797,7 @@
         _split = !!on;
         var g = document.querySelector('.fv-grid');
         if (g) g.classList.toggle('fv-grid--split', _split);
+        if (_rootEl) _rootEl.classList.toggle('fv-is-split', _split);
         if (_sideBtn) {
             _sideBtn.setAttribute('aria-pressed', _split ? 'true' : 'false');
             _sideBtn.title = _split ? T('Hide the folder list') : T('Show the folder list');
@@ -859,7 +909,7 @@
         if (!data.is_root && data.parent) {
             html += '<div class="fv-item fv-item--up" data-dir="1" data-path="' + esc(data.parent) + '">' +
                       (sel ? '<span class="fv-item__cb"></span>' : '') +
-                      '<div class="fv-ico dir">' + FOLDER_SVG + '</div>' +
+                      '<div class="fv-ico dir">' + FOLDER_DSM + '</div>' +
                       '<div class="fv-item__meta"><div class="fv-item__name">..</div>' +
                       '<div class="fv-item__sub"><span class="fv-sub__cell">' + T('Parent folder') + '</span></div></div>' +
                     '</div>';
@@ -875,7 +925,7 @@
         for (var i = 0; i < entries.length; i++) {
             var e   = entries[i];
             var cat = e.is_dir ? 'dir' : (e.category || 'bin');
-            var ico = e.is_dir ? FOLDER_SVG : fileIconSvg(cat, e.ext);
+            var ico = e.is_dir ? FOLDER_DSM : fileIconSvg(cat, e.ext);
 
             html += '<div class="fv-item"' +
                       ' data-dir="' + (e.is_dir ? '1' : '0') + '"' +
@@ -1939,6 +1989,7 @@
         whyOff(_rawBtn, T('Open the file in a new tab'), T('Open or tick a file first'));
         whyOff(_wrapBtn, T('Toggle line wrapping'), T('Open a text file first'));
         whyOff(_spaceBtn, singleSelectedFolder() ? T('Analyse the space of the ticked folder') : T('Analyse folder space'), T('Open a folder first'));
+        refreshDetails();
     }
 
     function whyOff(btn, label, reason) {
@@ -1979,6 +2030,11 @@
         }
         var all = document.getElementById('fv-fo-all');
         if (all) { all.checked = (n > 0 && n === total); all.indeterminate = (n > 0 && n < total); }
+        var ics = _bodyEl.querySelectorAll('.fv-ic__item[data-path]');
+        for (var k = 0; k < ics.length; k++) {
+            if (ics[k].classList.contains('fv-ic__item--up')) continue;
+            ics[k].classList.toggle('selected', !!_selected[ics[k].getAttribute('data-path')]);
+        }
     }
 
     function updateSelUi() {
@@ -3633,6 +3689,230 @@
         if (ctx) doOpen(ctx.cat, ctx.size, ctx.name, ctx.ext, ctx.path);
     }
 
+    /* ---- DSM-style interaction: select/open, menus, details, status -------- */
+    var COARSE = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    var PROPS_KEY = 'filesviewer:props';
+    var _propsEl = null, _statusEl = null, _ctxEl = null;
+
+    function dirName(p) {
+        var s = String(p || '').replace(/\/+$/, '');
+        var i = s.lastIndexOf('/');
+        return i > 0 ? s.slice(0, i) : '/';
+    }
+    function entryByPath(p) {
+        for (var i = 0; i < _lastEntries.length; i++) if (_lastEntries[i].path === p) return _lastEntries[i];
+        return null;
+    }
+    function propsOn() { try { var v = localStorage.getItem(PROPS_KEY); return v === null ? true : v === '1'; } catch (e) { return true; } }
+
+    function openEntry(path, isDir) {
+        if (isDir) { openFolderRow(null, path); return; }
+        var row = findRow(path);
+        if (row) openFile(row);
+    }
+
+    function clearSelection() {
+        _selected = {};
+        syncListChecks();
+        updateSelUi();
+    }
+
+    function rowSelect(e, path) {
+        if (e.ctrlKey || e.metaKey) {
+            if (_selected[path]) delete _selected[path]; else _selected[path] = true;
+        } else if (e.shiftKey && _lastPick && _lastPick !== path) {
+            _selected = {};
+            if (!pickRange(path, true)) _selected[path] = true;
+        } else {
+            _selected = {};
+            _selected[path] = true;
+        }
+        if (!e.shiftKey) _lastPick = path;
+        syncListChecks();
+        updateSelUi();
+    }
+
+    function propRow(k, v) {
+        return '<div class="fv-props__row"><span>' + esc(k) + '</span><span>' + esc(v) + '</span></div>';
+    }
+    function propAct(id, label) {
+        var b = document.getElementById(id);
+        return '<button type="button" class="fv-tb__btn" data-pact="' + id + '"' + ((!b || b.disabled) ? ' disabled' : '') + '>' + esc(label) + '</button>';
+    }
+
+    function renderProps() {
+        if (!_propsEl || _propsEl.hidden) return;
+        var ents = [], paths = selectedPaths();
+        for (var i = 0; i < paths.length; i++) { var en = entryByPath(paths[i]); if (en) ents.push(en); }
+        if (!ents.length && _previewFile) { var pe = entryByPath(_previewFile.path); if (pe) ents.push(pe); }
+        var h = '<div class="fv-props__title"><span>' + T('Details') + '</span></div>';
+        if (ents.length === 1) {
+            var e = ents[0];
+            var pv = (e.mode && e.perms) ? (e.mode + ' (' + e.perms + ')') : permText(e);
+            h += '<div class="fv-props__pic">' + entryIcon(e) + '</div>' +
+                 '<div class="fv-props__name">' + esc(e.name) + '</div>' +
+                 propRow(T('Type'), typeLabel(e)) +
+                 propRow(T('Size'), e.is_dir ? (_measured[e.path] !== undefined ? formatBytes(_measured[e.path]) : '\u2014') : formatBytes(e.size)) +
+                 propRow(T('Location'), dirName(e.path)) +
+                 (e.mtime ? propRow(T('Modified'), fmtDate(e.mtime)) : '') +
+                 propRow(T('Owner'), (e.owner || '') + (e.group ? ':' + e.group : '')) +
+                 propRow(T('Mode'), pv) +
+                 '<div class="fv-props__acts">' + (e.is_dir ? '' : propAct('fv-op-download', T('Download'))) + propAct('fv-op-locate', T('Which disk')) + '</div>';
+        } else if (ents.length > 1) {
+            var sz = 0, nd = 0, nf = 0;
+            for (var k = 0; k < ents.length; k++) { if (ents[k].is_dir) nd++; else { nf++; sz += ents[k].size || 0; } }
+            h += '<div class="fv-props__pic">' + FOLDER_DSM + '</div>' +
+                 '<div class="fv-props__name">' + tf('%s items selected', ents.length) + '</div>' +
+                 propRow(T('Folder'), String(nd)) + propRow(T('File'), String(nf)) + propRow(T('Size'), formatBytes(sz)) +
+                 '<div class="fv-props__acts">' + propAct('fv-op-download', T('Download')) + '</div>';
+        } else if (_inFolder) {
+            var dirs = 0;
+            for (var d = 0; d < _lastEntries.length; d++) if (_lastEntries[d].is_dir) dirs++;
+            h += '<div class="fv-props__pic">' + FOLDER_DSM + '</div>' +
+                 '<div class="fv-props__name">' + esc(baseName(_currentPath) || _currentPath) + '</div>' +
+                 propRow(T('Location'), _currentPath) +
+                 propRow(T('Folder'), String(dirs)) + propRow(T('File'), String(_lastEntries.length - dirs)) +
+                 '<div class="fv-props__acts">' + propAct('fv-op-locate', T('Which disk')) + '</div>';
+        } else {
+            h += '<div class="fv-props__none">' + T('Select a file to see its details.') + '</div>';
+        }
+        _propsEl.innerHTML = h;
+    }
+
+    function renderStatus() {
+        if (!_statusEl) return;
+        var total = _lastEntries.length, n = selCount();
+        var t = total === 1 ? T('1 item') : tf('%s items', total);
+        if (n) {
+            var size = 0;
+            var ps = selectedPaths();
+            for (var i = 0; i < ps.length; i++) { var e = entryByPath(ps[i]); if (e && !e.is_dir) size += e.size || 0; }
+            t += ' \u00b7 ' + tf('%s selected', n) + (size ? ' (' + formatBytes(size) + ')' : '');
+        } else if (_previewFile && _previewFile.name) {
+            t += ' \u00b7 ' + _previewFile.name;
+        }
+        _statusEl.textContent = t;
+    }
+
+    function refreshDetails() { renderProps(); renderStatus(); }
+
+    function closeMenus() {
+        var open = document.querySelectorAll('.fv-dd__menu:not([hidden])');
+        for (var i = 0; i < open.length; i++) {
+            open[i].hidden = true;
+            var b = open[i].parentNode.querySelector('.fv-dd__btn');
+            if (b) b.setAttribute('aria-expanded', 'false');
+        }
+    }
+    function ctxClose() { if (_ctxEl) _ctxEl.hidden = true; }
+
+    function ctxHtml(onItem) {
+        var spec = onItem
+            ? ['open', 'fv-op-download', 'sep', 'fv-op-copy', 'fv-op-move', 'fv-op-rename', 'sep', 'fv-op-compress', 'sep',
+               'fv-op-owner', 'fv-op-perm', 'sep', 'fv-op-locate', 'fv-op-hash', 'fv-op-path', 'sep', 'fv-op-delete']
+            : ['fv-op-create', 'fv-op-upload', 'sep', 'fv-op-search', 'fv-op-path'];
+        var h = '', lastSep = true;
+        for (var i = 0; i < spec.length; i++) {
+            var id = spec[i];
+            if (id === 'sep') { if (!lastSep) { h += '<div class="fv-mi__sep" role="separator"></div>'; lastSep = true; } continue; }
+            if (id === 'open') {
+                h += '<button type="button" role="menuitem" class="fv-mi" data-ctx="open"><i class="fa fa-folder-open-o" aria-hidden="true"></i><span>' + T('Open') + '</span></button>';
+                lastSep = false; continue;
+            }
+            var b = document.getElementById(id);
+            if (!b) continue;
+            var ic = b.querySelector('i'), sp = b.querySelector('span'), kb = b.querySelector('kbd');
+            h += '<button type="button" role="menuitem" class="fv-mi' + (b.classList.contains('fv-mi--danger') ? ' fv-mi--danger' : '') + '"' +
+                 ' data-ctx-id="' + id + '"' + (b.disabled ? ' disabled' : '') + ' title="' + esc(b.title || '') + '">' +
+                 (ic ? '<i class="' + esc(ic.className) + '" aria-hidden="true"></i>' : '') +
+                 '<span>' + esc(sp ? sp.textContent : id) + '</span>' + (kb ? '<kbd>' + esc(kb.textContent) + '</kbd>' : '') + '</button>';
+            lastSep = false;
+        }
+        return h;
+    }
+
+    function onContextMenu(ev) {
+        if (!_ctxEl || _modal || _lb) return;
+        var row = ev.target.closest ? ev.target.closest('.fv-fo__row[data-path], .fv-ic__item[data-path], .fv-item[data-path]') : null;
+        var inList = !!(_listEl && _listEl.contains(ev.target));
+        var inBody = !!(_bodyEl && _bodyEl.contains(ev.target));
+        if (!row && !inBody && !inList) return;
+        if (row && (row.classList.contains('fv-fo__row--up') || row.classList.contains('fv-ic__item--up') || row.classList.contains('fv-item--up'))) row = null;
+        if (!row && _previewFile && inBody) return;
+        ev.preventDefault();
+        closeMenus();
+        favMenuClose();
+        if (row) {
+            var path = row.getAttribute('data-path');
+            if (!_selected[path]) { _selected = {}; _selected[path] = true; _lastPick = path; syncListChecks(); updateSelUi(); }
+        }
+        _ctxEl.innerHTML = ctxHtml(!!row);
+        _ctxEl.hidden = false;
+        var w = _ctxEl.offsetWidth, h = _ctxEl.offsetHeight;
+        var x = Math.max(4, Math.min(ev.clientX, window.innerWidth - w - 8));
+        var y = Math.max(4, Math.min(ev.clientY, window.innerHeight - h - 8));
+        _ctxEl.style.left = x + 'px';
+        _ctxEl.style.top = y + 'px';
+    }
+
+    function initDsm() {
+        _propsEl  = document.getElementById('fv-props');
+        _statusEl = document.getElementById('fv-status-text');
+        _ctxEl    = document.getElementById('fv-ctx');
+
+        var dds = document.querySelectorAll('.fv-dd__btn');
+        Array.prototype.forEach.call(dds, function (btn) {
+            btn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                var m = btn.parentNode.querySelector('.fv-dd__menu');
+                var wasOpen = m && !m.hidden;
+                closeMenus(); ctxClose(); favMenuClose();
+                if (m && !wasOpen) { m.hidden = false; btn.setAttribute('aria-expanded', 'true'); }
+            });
+        });
+        document.addEventListener('click', function () { closeMenus(); ctxClose(); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeMenus(); ctxClose(); } });
+        window.addEventListener('resize', ctxClose);
+        window.addEventListener('blur', ctxClose);
+        document.addEventListener('scroll', ctxClose, true);
+
+        if (_ctxEl) _ctxEl.addEventListener('click', function (e) {
+            var b = e.target.closest ? e.target.closest('.fv-mi') : null;
+            if (!b || b.disabled) return;
+            var id = b.getAttribute('data-ctx-id');
+            var sel = selectedPaths();
+            ctxClose();
+            if (b.getAttribute('data-ctx') === 'open') {
+                if (sel.length === 1) { var en = entryByPath(sel[0]); if (en) openEntry(en.path, !!en.is_dir); }
+                return;
+            }
+            var real = id ? document.getElementById(id) : null;
+            if (real && !real.disabled) real.click();
+        });
+        document.addEventListener('contextmenu', onContextMenu);
+
+        var bl = document.getElementById('fv-view-list'), bg = document.getElementById('fv-view-grid');
+        if (bl) bl.addEventListener('click', function () { setView('list'); });
+        if (bg) bg.addEventListener('click', function () { setView('grid'); });
+        setView(_viewMode);
+
+        var pb = document.getElementById('fv-op-props');
+        function applyProps(on) {
+            if (_propsEl) _propsEl.hidden = !on;
+            if (pb) pb.setAttribute('aria-pressed', on ? 'true' : 'false');
+            try { localStorage.setItem(PROPS_KEY, on ? '1' : '0'); } catch (e) {}
+            refreshDetails();
+        }
+        if (pb) pb.addEventListener('click', function () { applyProps(_propsEl ? _propsEl.hidden : false); });
+        if (_propsEl) _propsEl.addEventListener('click', function (e) {
+            var b = e.target.closest ? e.target.closest('[data-pact]') : null;
+            if (!b || b.disabled) return;
+            var real = document.getElementById(b.getAttribute('data-pact'));
+            if (real && !real.disabled) real.click();
+        });
+        applyProps(propsOn());
+    }
+
     function init() {
         _listEl   = document.getElementById('fv-list');
         _crumbEl  = document.getElementById('fv-pv-crumbs');
@@ -3684,18 +3964,30 @@
             if (sr) { openFound(sr.getAttribute('data-path'), sr.getAttribute('data-dir') === '1'); return; }
             var th = e.target.closest ? e.target.closest('th[data-key]') : null;
             if (th) { setSort(th.getAttribute('data-key')); return; }
-            var tr = e.target.closest ? e.target.closest('.fv-fo__row') : null;
-            if (!tr) return;
+            var tr = e.target.closest ? e.target.closest('.fv-fo__row, .fv-ic__item') : null;
+            if (!tr) {
+                if (e.target.classList && (e.target.classList.contains('fv-ic') || e.target.classList.contains('fv-fo'))) clearSelection();
+                return;
+            }
             if (e.target.classList && e.target.classList.contains('fv-fo__meas')) {
                 var cell = e.target.parentNode;
                 measureRow(cell, tr.getAttribute('data-path'));
                 return;
             }
             var path = tr.getAttribute('data-path');
-            if (tr.getAttribute('data-dir') === '1') { openFolderRow(tr, path); return; }
-            var row = findRow(path);
-            if (row) openFile(row);
+            var isUp = tr.classList.contains('fv-fo__row--up') || tr.classList.contains('fv-ic__item--up');
+            if (isUp || COARSE) { openEntry(path, tr.getAttribute('data-dir') === '1'); return; }
+            rowSelect(e, path);
         });
+
+        if (_bodyEl) _bodyEl.addEventListener('dblclick', function (e) {
+            var tr = e.target.closest ? e.target.closest('.fv-fo__row, .fv-ic__item') : null;
+            if (!tr || tr.classList.contains('fv-fo__row--up') || tr.classList.contains('fv-ic__item--up')) return;
+            if (e.target.type === 'checkbox' || (e.target.classList && e.target.classList.contains('fv-fo__meas'))) return;
+            if (window.getSelection) { var sl = window.getSelection(); if (sl && sl.removeAllRanges) sl.removeAllRanges(); }
+            openEntry(tr.getAttribute('data-path'), tr.getAttribute('data-dir') === '1');
+        });
+        initDsm();
 
         if (_sideBtn) _sideBtn.addEventListener('click', function (e) { e.preventDefault(); setSplit(!_split); });
         if (_filterWideEl) _filterWideEl.addEventListener('input', applyFilter);

@@ -5,7 +5,7 @@
  <!ENTITY version   "2026.12.20">
  <!ENTITY branch    "main">
  <!ENTITY gitURL    "https://github.com/leesonaa/unraid-filesviewer">
- <!ENTITY pluginURL "&gitURL;/releases/download/&version;/&name;-&version;.txz">
+<!ENTITY pluginURL "&gitURL;/raw/&branch;/packages/&name;-&version;.txz">
  <!ENTITY selfURL   "https://raw.githubusercontent.com/leesonaa/unraid-filesviewer/&branch;/&name;.plg">
  <!ENTITY md5       "42d2c6e2f34eb1542a78ed5f6e562806">
  <!ENTITY launch    "Settings/FilesViewerSettings">

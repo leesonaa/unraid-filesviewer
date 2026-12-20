@@ -2,12 +2,12 @@
 <!DOCTYPE PLUGIN [
  <!ENTITY name      "filesviewer">
  <!ENTITY author    "Lazaros Chalkidis">
- <!ENTITY version   "2026.12.20">
+ <!ENTITY version   "2026.12.20a">
  <!ENTITY branch    "main">
  <!ENTITY gitURL    "https://github.com/leesonaa/unraid-filesviewer">
 <!ENTITY pluginURL "&gitURL;/raw/&branch;/packages/&name;-&version;.txz">
  <!ENTITY selfURL   "https://raw.githubusercontent.com/leesonaa/unraid-filesviewer/&branch;/&name;.plg">
- <!ENTITY md5       "42d2c6e2f34eb1542a78ed5f6e562806">
+ <!ENTITY md5       "5ff5acda55898b666140f414229ee68d">
  <!ENTITY launch    "Settings/FilesViewerSettings">
 ]>
 
@@ -27,6 +27,13 @@ A file browser and manager. Previews files and manages daily tasks. Deletes file
 <![CDATA[
 
 # Files Viewer
+
+## Version 2026.12.20a
+
+### Changed
+- Text files open directly in the editor and save automatically (no Edit button / Save step); a read-only Preview button remains
+- Navigation row with back / forward / up / refresh and the path bar, search box in the toolbar, split list pane removed
+- Built-in Simplified Chinese strings, no more forced upper-case buttons
 
 ## Version 2026.12.20
 

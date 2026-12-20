@@ -1,6 +1,13 @@
 
 # Files Viewer
 
+## Version 2026.12.20a
+
+### Changed
+- Text files open directly in the editor and save automatically (no Edit button / Save step); a read-only Preview button remains
+- Navigation row with back / forward / up / refresh and the path bar, search box in the toolbar, split list pane removed
+- Built-in Simplified Chinese strings, no more forced upper-case buttons
+
 ## Version 2026.12.20
 
 ### Changed

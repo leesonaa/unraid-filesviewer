@@ -1983,3 +1983,35 @@
 /* editing is always on: no eye toggle, selection by clicking rows (checkbox column hidden) */
 #fv-mode { display: none !important; }
 .fv-fo__c, .fv-fo__h.fv-fo__c, th.fv-fo__c { display: none; }
+
+/* ---- layout corrections: nav row, search box, no split pane -------------- */
+#fv-op-side, #fv-op-fav, .fv-fav-wrap, .fv-header__sub { display: none !important; }
+.fv-header__title small { font-size: 1.1rem; font-weight: 400; color: var(--fv-text-dim); margin-left: .5rem; }
+.fv-wrapper button, .fv-wrapper .fv-opbtn, .fv-wrapper .fv-tb__btn, .fv-wrapper .fv-dd__btn, .fv-wrapper .fv-mi,
+.fv-wrapper .fv-tr__grp, .fv-wrapper .fv-props__title, .fv-wrapper .fv-status, .fv-wrapper .fv-crumbs, .fv-wrapper .fv-fo__h {
+  text-transform: none !important; letter-spacing: normal !important;
+}
+.fv-tb__search { flex: 0 0 22rem; margin: 0 .8rem 0 0; }
+.fv-tb__search .fv-filter__input { width: 100%; }
+.fv-grid--split .fv-tb__search { display: block; }
+.fv-nav {
+  display: flex; align-items: center; gap: .4rem; flex-shrink: 0;
+  margin: 0 0 .6rem; padding: .5rem .6rem;
+  border: 1px solid var(--fv-border-subtle); border-radius: var(--fv-radius); background: var(--fv-bg-subtle);
+}
+.fv-nav__btn {
+  width: 3rem; height: 3rem; padding: 0 !important; margin: 0 !important; border-radius: 4px;
+  border: 1px solid transparent !important; background: transparent !important; color: var(--fv-text) !important;
+  font-size: 1.9rem; line-height: 1; cursor: pointer;
+}
+.fv-nav__btn:hover:not(:disabled) { background: var(--fv-sel) !important; }
+.fv-nav__btn:disabled { opacity: .35; cursor: default; }
+.fv-nav__path {
+  flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: .6rem;
+  margin-left: .4rem; padding: 0 .8rem; height: 3.2rem; border: 1px solid var(--fv-border-subtle);
+  border-radius: 4px; background: var(--fv-bg);
+}
+.fv-nav__path .fv-crumbs { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; }
+.fv-nav__path .fv-star { flex: 0 0 auto; margin: 0; }
+.fv-tr__grp { text-transform: none; letter-spacing: normal; font-size: 1.1rem; }
+.fv-preview:not(.fv-preview--active) .fv-preview__head { display: none; }

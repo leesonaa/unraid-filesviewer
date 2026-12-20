@@ -20,7 +20,12 @@
     var _permsFmt = (_cfg.permsFormat === 'symbolic') ? 'symbolic' : 'octal';
     var _roots    = _cfg.roots || [];
 
-    var T = (typeof window._ === 'function') ? window._ : function (t) { return t; };
+    var _T0 = (typeof window._ === 'function') ? window._ : function (t) { return t; };
+    var _ZH = _cfg.zh || {};
+    function T(t) {
+        var r = _T0(t);
+        return (r === t && Object.prototype.hasOwnProperty.call(_ZH, t)) ? _ZH[t] : r;
+    }
     function tf(t) {
         var a = arguments, i = 0;
         return T(t).replace(/%s/g, function () { i++; return i < a.length ? String(a[i]) : ''; });
@@ -1499,7 +1504,8 @@
             renderCrumbs(data.breadcrumb, data.is_root, manyRoots);
             renderList(data);
             applyFilter();
-            try { treeSync(data); } catch (e) {}
+            try { treeSync(data); } catch (e) { if (window.console) console.error('filesviewer tree', e); }
+            try { navSync(data); } catch (e) {}
         }).catch(function () {
             if (fromInit && _currentPath !== '') { loadDir('', false); return; }
             _listEl.innerHTML = errorBox(T('Request failed.'));
@@ -1755,6 +1761,7 @@
 
     function doOpen(cat, size, name, ext, path) {
         if (cat === 'img')                       renderImage(path, name);
+        else if ((cat === 'code' || cat === 'md') && _editMode && size <= _editMaxBytes) openLive(cat, size, name, ext, path);
         else if (cat === 'code' || cat === 'md') loadPreview(path, name, ext);
         else if (cat === 'audio')                renderAudio(path, name);
         else if (cat === 'video')                renderVideo(path, name);
@@ -3470,6 +3477,22 @@
             function () { done = true; modalClose(); resetEditState(); onOk(); });
     }
 
+    // text files open straight in the editor; changes are saved automatically
+    function openLive(cat, size, name, ext, path) {
+        var gen = _pvGen;
+        fetchJson('filetext', 'path=' + encodeURIComponent(path)).then(function (d) {
+            if (gen !== _pvGen) return;
+            if (!d || !d.ok) { loadPreview(path, name, ext); return; }
+            openEditor({ path: path, cat: cat, size: size, name: name, ext: ext }, d.content, d.mtime);
+        }).catch(function () { loadPreview(path, name, ext); });
+    }
+
+    var _autoTimer = null;
+    function autoSaveSoon() {
+        if (_autoTimer) clearTimeout(_autoTimer);
+        _autoTimer = setTimeout(function () { _autoTimer = null; if (editorDirty()) saveEdit(false); }, 800);
+    }
+
     function enterEdit() {
         if (!_editMode) return;
         var ctx = _previewFile;
@@ -3505,7 +3528,7 @@
         var save = addTool(T('Save'), T('Save changes') + ' (Ctrl+S)', function () { saveEdit(false); });
         save.classList.add('fv-pv-btn--primary');
         addTool(T('Find'), T('Find and replace') + ' (Ctrl+F)', function () { edShowFind(false); });
-        addTool(T('Cancel'), T('Discard changes'), cancelEdit);
+        addTool(T('Preview'), T('Read-only preview'), cancelEdit);
         edBind(ta);
         ta.focus();
         ta.setSelectionRange(0, 0);
@@ -3533,7 +3556,7 @@
                                      (editorDirty() ? ' \u00b7 ' + T('modified') : '');
         }
         ta.addEventListener('scroll', function () { gutter.scrollTop = ta.scrollTop; });
-        ta.addEventListener('input', function () { renumber(); status(); edRecount(); });
+        ta.addEventListener('input', function () { renumber(); status(); edRecount(); autoSaveSoon(); });
         ta.addEventListener('keyup', status);
         ta.addEventListener('click', status);
         ta.addEventListener('select', status);
@@ -3673,14 +3696,14 @@
         setTimeout(function () { if (b) { b.textContent = t; b.classList.remove('active'); } }, 1200);
     }
 
-    function saveEdit(force) {
+    function saveEdit(force, cb) {
         var ta = document.getElementById('fv-editor');
         if (!ta || !_editCtx) return;
         var content = ta.value;
         setEditorBusy(true);
         postJson('save', { path: _editCtx.path, content: content, mtime: _editMtime, force: force ? 1 : '' }).then(function (d) {
             setEditorBusy(false);
-            if (d && d.ok) { _editBaseline = content; _editMtime = d.mtime; flashSaved(); if (ta.fvStatus) ta.fvStatus(); return; }
+            if (d && d.ok) { _editBaseline = content; _editMtime = d.mtime; flashSaved(); if (ta.fvStatus) ta.fvStatus(); if (cb) cb(); return; }
             if (d && d.stale) { confirmStale(); return; }
             noteModal(T('Save'), '<p class="fv-confirm" style="color:var(--fv-warn-text)">' + esc((d && d.error) || T('Could not save.')) + '</p>');
         });
@@ -3693,17 +3716,14 @@
     }
 
     function cancelEdit() {
-        if (editorDirty()) {
-            modalOpen(T('Discard changes'), '<p class="fv-confirm">' + T('Discard your unsaved changes?') + '</p>',
-                T('Discard'), 'fv-btn--danger', function () { modalClose(); exitToPreview(); });
-            return;
-        }
+        if (editorDirty()) { saveEdit(false, exitToPreview); return; }
         exitToPreview();
     }
     function exitToPreview() {
         var ctx = _editCtx;
+        if (_autoTimer) { clearTimeout(_autoTimer); _autoTimer = null; }
         resetEditState();
-        if (ctx) doOpen(ctx.cat, ctx.size, ctx.name, ctx.ext, ctx.path);
+        if (ctx) loadPreview(ctx.path, ctx.name, ctx.ext);
     }
 
     /* ---- DSM-style interaction: select/open, menus, details, status -------- */
@@ -3980,11 +4000,32 @@
         treeRender();
     }
 
+    // ---- back / forward / up / refresh -------------------------------------
+    var _hist = [], _hi = -1, _histTarget = null;
+    function navSync(data) {
+        var p = (data && data.path) || '';
+        if (_histTarget !== null && p === _histTarget) { _histTarget = null; }
+        else if (_hist[_hi] !== p) { _hist = _hist.slice(0, _hi + 1); _hist.push(p); _hi = _hist.length - 1; _histTarget = null; }
+        var b = document.getElementById('fv-nav-back'), f = document.getElementById('fv-nav-fwd'), u = document.getElementById('fv-nav-up');
+        if (b) b.disabled = _hi <= 0;
+        if (f) f.disabled = _hi >= _hist.length - 1;
+        if (u) u.disabled = !_lastParent;
+    }
+    function navInit() {
+        var b = document.getElementById('fv-nav-back'), f = document.getElementById('fv-nav-fwd'),
+            u = document.getElementById('fv-nav-up'), r = document.getElementById('fv-nav-refresh');
+        if (b) b.addEventListener('click', function () { if (_hi > 0) { _histTarget = _hist[_hi - 1]; _hi--; loadDir(_histTarget); } });
+        if (f) f.addEventListener('click', function () { if (_hi < _hist.length - 1) { _histTarget = _hist[_hi + 1]; _hi++; loadDir(_histTarget); } });
+        if (u) u.addEventListener('click', function () { if (_lastParent) loadDir(_lastParent); });
+        if (r) r.addEventListener('click', function () { loadDir(_currentPath); });
+    }
+
     function initDsm() {
         _propsEl  = document.getElementById('fv-props');
         _statusEl = document.getElementById('fv-status-text');
         _ctxEl    = document.getElementById('fv-ctx');
         treeInit();
+        navInit();
         if (_bodyEl) _bodyEl.addEventListener('error', function (ev) {
             var t = ev.target;
             if (t && t.classList && t.classList.contains('fv-ic__thumb')) {
@@ -4191,7 +4232,7 @@
         });
 
         setMode(true);
-        setSplit(sideOn());
+        setSplit(false);
         favLoad();
         loadDir(readDir(), true).then(spResume);
     }

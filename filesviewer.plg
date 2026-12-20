@@ -2,12 +2,12 @@
 <!DOCTYPE PLUGIN [
  <!ENTITY name      "filesviewer">
  <!ENTITY author    "Lazaros Chalkidis">
- <!ENTITY version   "2026.12.20d">
+ <!ENTITY version   "2026.12.20e">
  <!ENTITY branch    "main">
  <!ENTITY gitURL    "https://github.com/leesonaa/unraid-filesviewer">
 <!ENTITY pluginURL "&gitURL;/raw/&branch;/packages/&name;-&version;.txz">
  <!ENTITY selfURL   "https://raw.githubusercontent.com/leesonaa/unraid-filesviewer/&branch;/&name;.plg">
- <!ENTITY md5       "4c2e5d0afe2faee7a97854854520c491">
+ <!ENTITY md5       "748533f9d54114790b3184a7af6748b8">
  <!ENTITY launch    "Settings/FilesViewerSettings">
 ]>
 
@@ -27,6 +27,12 @@ A file browser and manager. Previews files and manages daily tasks. Deletes file
 <![CDATA[
 
 # Files Viewer
+
+## Version 2026.12.20e
+
+### Changed
+- Home button (back to the root), recycle bin icon
+- Open shell here now docks a terminal panel inside the page (resizable) and starts in the chosen folder
 
 ## Version 2026.12.20d
 

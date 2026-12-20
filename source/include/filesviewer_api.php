@@ -989,8 +989,11 @@ final class FilesViewerEndpoint
 
         $name = 'fvshell' . bin2hex(random_bytes(4));
         $sock = '/var/run/' . $name . '.sock';
-        $inner = 'cd ' . escapeshellarg($real) . ' && exec /bin/bash --login';
-        $cmd = 'setsid nohup ' . escapeshellarg($bin) . ' -i ' . escapeshellarg($sock) . ' -W -o /bin/bash -c ' . escapeshellarg($inner) . ' >/dev/null 2>&1 &';
+        $rc = '/tmp/' . $name . '.rc';
+        $rcBody = "[ -f /etc/profile ] && . /etc/profile\n[ -f ~/.bash_profile ] && . ~/.bash_profile\n[ -f ~/.bashrc ] && . ~/.bashrc\n"
+                . 'cd ' . escapeshellarg($real) . "\nrm -f " . escapeshellarg($rc) . "\n";
+        if (@file_put_contents($rc, $rcBody) === false) return ['ok' => false, 'error' => 'could not prepare the terminal'];
+        $cmd = 'setsid nohup ' . escapeshellarg($bin) . ' -i ' . escapeshellarg($sock) . ' -W -o /bin/bash --rcfile ' . escapeshellarg($rc) . ' -i >/dev/null 2>&1 &';
         @exec($cmd);
         for ($i = 0; $i < 40 && !file_exists($sock); $i++) usleep(100000);
         if (!file_exists($sock)) return ['ok' => false, 'error' => 'could not start the terminal'];

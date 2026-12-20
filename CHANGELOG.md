@@ -1,6 +1,12 @@
 
 # Files Viewer
 
+## Version 2026.12.20e
+
+### Changed
+- Home button (back to the root), recycle bin icon
+- Open shell here now docks a terminal panel inside the page (resizable) and starts in the chosen folder
+
 ## Version 2026.12.20d
 
 ### Changed

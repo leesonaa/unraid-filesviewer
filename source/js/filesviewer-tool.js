@@ -545,6 +545,7 @@
         var hue = (h >>> 0) % 360;
         return { bg: 'hsla(' + hue + ',55%,50%,.18)', fg: 'hsl(' + hue + ',62%,68%)' };
     }
+    var TRASH_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#52606d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
     var FILE_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 2h7l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm7 1.5V8h4.5z"/></svg>';
     var FOLDER_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>';
 
@@ -3978,7 +3979,7 @@
         } else roots.forEach(function (r) {
             h += treeRow(r, r.replace(/^.*\//, '') || r, 0, true, FOLDER_DSM) + treeKidsHtml(r, 1);
         });
-        if (_recycleOn) h += '<div class="fv-tr__grp"> </div>' + treeRow('', T('Recycle Bin'), 0, false, FILE_SVG, 'bin');
+        if (_recycleOn) h += '<div class="fv-tr__grp"> </div>' + treeRow('', T('Recycle Bin'), 0, false, TRASH_SVG, 'bin');
         _treeEl.innerHTML = h;
         var cur = _treeEl.querySelector('.fv-tr__n.cur');
         if (cur && cur.scrollIntoView) { try { cur.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
@@ -4044,7 +4045,8 @@
     }
     function navInit() {
         var b = document.getElementById('fv-nav-back'), f = document.getElementById('fv-nav-fwd'),
-            u = document.getElementById('fv-nav-up'), r = document.getElementById('fv-nav-refresh');
+            u = document.getElementById('fv-nav-up'), r = document.getElementById('fv-nav-refresh'), hm = document.getElementById('fv-nav-home');
+        if (hm) hm.addEventListener('click', function () { loadDir(_roots.length === 1 ? _roots[0] : ''); });
         if (b) b.addEventListener('click', function () { if (_hi > 0) { _histTarget = _hist[_hi - 1]; _hi--; loadDir(_histTarget); } });
         if (f) f.addEventListener('click', function () { if (_hi < _hist.length - 1) { _histTarget = _hist[_hi + 1]; _hi++; loadDir(_histTarget); } });
         if (u) u.addEventListener('click', function () { if (_lastParent) loadDir(_lastParent); });
@@ -4110,15 +4112,38 @@
         }
         return _currentPath;
     }
+    function termClose() {
+        var tm = document.getElementById('fv-term'), fr = document.getElementById('fv-term-frame');
+        if (fr) fr.src = 'about:blank';
+        if (tm) tm.hidden = true;
+        try { fitView(); } catch (e) {}
+    }
     function openShell() {
         var dir = shellDir();
         if (!dir) return;
-        var w = window.open('about:blank', '_blank');
+        var tm = document.getElementById('fv-term'), fr = document.getElementById('fv-term-frame');
+        if (!tm || !fr) return;
+        document.getElementById('fv-term-title').textContent = dir;
+        fr.src = 'about:blank';
+        tm.hidden = false;
         postJson('shell', { path: dir }).then(function (d) {
-            if (d && d.ok && d.url) { if (w) w.location.href = d.url; else window.open(d.url, '_blank'); return; }
-            if (w) w.close();
+            if (d && d.ok && d.url) { fr.src = d.url; setTimeout(function () { try { fr.focus(); } catch (e) {} }, 600); return; }
+            termClose();
             noteModal(T('Open shell here'), '<p class="fv-confirm">' + esc((d && d.error) || T('Request failed.')) + '</p>');
-        }).catch(function () { if (w) w.close(); });
+        }).catch(function () { termClose(); });
+    }
+    function termInit() {
+        var c = document.getElementById('fv-term-close'), g = document.getElementById('fv-term-grip'), tm = document.getElementById('fv-term');
+        if (c) c.addEventListener('click', termClose);
+        if (!g || !tm) return;
+        g.addEventListener('mousedown', function (e) {
+            e.preventDefault();
+            var fr = document.getElementById('fv-term-frame'), startY = e.clientY, startH = tm.offsetHeight;
+            fr.style.pointerEvents = 'none';
+            function mv(ev) { tm.style.height = Math.max(120, Math.min(window.innerHeight - 200, startH + (startY - ev.clientY))) + 'px'; }
+            function up() { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); fr.style.pointerEvents = ''; }
+            document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up);
+        });
     }
 
     // ---- rubber-band selection --------------------------------------------------
@@ -4184,6 +4209,7 @@
         treeInit();
         navInit();
         marqueeInit();
+        termInit();
         var _shBtn = document.getElementById('fv-op-shell'); if (_shBtn) _shBtn.addEventListener('click', openShell);
         lookInit();
         if (_bodyEl) _bodyEl.addEventListener('error', function (ev) {

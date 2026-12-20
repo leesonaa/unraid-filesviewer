@@ -2106,3 +2106,12 @@ a.fv-nav__btn { display: inline-flex; align-items: center; justify-content: cent
 .fv-nav__path .fv-tb__search .fv-filter__input { border: 0 !important; background-color: transparent !important; box-shadow: none !important; }
 .fv-marquee { position: fixed; z-index: 99999; pointer-events: none; border: 1px solid #1e63c4; background: rgba(30,99,196,.16); }
 .fv-fo, .fv-ic { user-select: none; -webkit-user-select: none; }
+
+/* ---- docked terminal ---- */
+.fv-term { flex: 0 0 auto; height: 38%; display: flex; flex-direction: column; border-top: 1px solid var(--fv-border); background: #111; position: relative; }
+.fv-term[hidden] { display: none; }
+.fv-term__grip { position: absolute; left: 0; right: 0; top: -3px; height: 6px; cursor: ns-resize; z-index: 2; }
+.fv-term__bar { flex: 0 0 auto; display: flex; align-items: center; gap: .8rem; padding: .3rem 1rem; background: #1f2933; color: #e4e7eb; font-size: 1.2rem; }
+.fv-term__bar span { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fv-term__bar button { background: transparent !important; border: 0 !important; color: #e4e7eb !important; font-size: 1.8rem; line-height: 1; padding: 0 .4rem !important; min-width: 0 !important; cursor: pointer; }
+.fv-term iframe { flex: 1 1 auto; width: 100%; border: 0; background: #000; min-height: 0; }

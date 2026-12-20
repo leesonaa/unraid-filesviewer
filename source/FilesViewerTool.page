@@ -99,6 +99,7 @@ $tool_config_json = json_encode($tool_config, JSON_UNESCAPED_SLASHES | JSON_HEX_
     </div>
 
     <div class="fv-nav">
+      <button type="button" class="fv-nav__btn" id="fv-nav-home" title="<?=fv_('Home')?>" aria-label="<?=fv_('Home')?>"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg></button>
       <button type="button" class="fv-nav__btn" id="fv-nav-back" title="<?=fv_('Back')?>" aria-label="<?=fv_('Back')?>" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <button type="button" class="fv-nav__btn" id="fv-nav-fwd" title="<?=fv_('Forward')?>" aria-label="<?=fv_('Forward')?>" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
       <button type="button" class="fv-nav__btn" id="fv-nav-up" title="<?=fv_('Up')?>" aria-label="<?=fv_('Up')?>" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
@@ -199,6 +200,12 @@ $tool_config_json = json_encode($tool_config, JSON_UNESCAPED_SLASHES | JSON_HEX_
       </div>
 
     </div>
+    </div>
+
+    <div class="fv-term" id="fv-term" hidden>
+      <div class="fv-term__grip" id="fv-term-grip"></div>
+      <div class="fv-term__bar"><i class="fa fa-terminal" aria-hidden="true"></i><span id="fv-term-title"></span><button type="button" id="fv-term-close" title="<?=fv_('Close')?>" aria-label="<?=fv_('Close')?>">&times;</button></div>
+      <iframe id="fv-term-frame" title="Shell"></iframe>
     </div>
 
     <div class="fv-status" id="fv-status" aria-live="polite"><span class="fv-status__text" id="fv-status-text"></span><span class="fv-status__task" id="fv-status-task" hidden><span class="fv-status__tl" id="fv-status-tl"></span><span class="fv-status__bar"><span class="fv-status__fill" id="fv-status-fill"></span></span><span class="fv-status__pct" id="fv-status-pct"></span></span></div>

@@ -2,12 +2,12 @@
 <!DOCTYPE PLUGIN [
  <!ENTITY name      "filesviewer">
  <!ENTITY author    "Lazaros Chalkidis">
- <!ENTITY version   "2026.11.09">
+ <!ENTITY version   "2026.12.20">
  <!ENTITY branch    "main">
- <!ENTITY gitURL    "https://github.com/Lazaros-Chalkidis/unraid-filesviewer">
+ <!ENTITY gitURL    "https://github.com/leesonaa/unraid-filesviewer">
  <!ENTITY pluginURL "&gitURL;/releases/download/&version;/&name;-&version;.txz">
- <!ENTITY selfURL   "https://raw.githubusercontent.com/Lazaros-Chalkidis/unraid-filesviewer/&branch;/&name;.plg">
- <!ENTITY md5       "2c9401fa81c75b25416b5a76622cab75">
+ <!ENTITY selfURL   "https://raw.githubusercontent.com/leesonaa/unraid-filesviewer/&branch;/&name;.plg">
+ <!ENTITY md5       "42d2c6e2f34eb1542a78ed5f6e562806">
  <!ENTITY launch    "Settings/FilesViewerSettings">
 ]>
 
@@ -15,7 +15,7 @@
         pluginURL="&selfURL;" launch="&launch;"
         icon="img/filesviewerplugin.png"
         min="7.2.0"
-        support="https://github.com/Lazaros-Chalkidis/unraid-filesviewer/issues">
+        support="https://github.com/leesonaa/unraid-filesviewer/issues">
 
 <DESCRIPTION>
 <![CDATA[
@@ -27,6 +27,12 @@ A file browser and manager. Previews files and manages daily tasks. Deletes file
 <![CDATA[
 
 # Files Viewer
+
+## Version 2026.12.20
+
+### Changed
+- Synology File Station style interface: two-tone toolbar with Upload / Create / Action / Tools menus, left folder tree (favourites, storage, recycle bin), list and icon views with real image and video thumbnails, right-click menu, details panel, status bar with selection count and background task progress
+- Editing is always on; the eye toggle and the checkbox column are gone. Rows are selected by clicking (Ctrl / Shift to extend)
 
 ## Version 2026.11.09
 

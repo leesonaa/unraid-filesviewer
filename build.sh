@@ -7,8 +7,8 @@
 
 PLUGIN_NAME="filesviewer"
 AUTHOR="Lazaros Chalkidis"
-GITHUB_USER="Lazaros-Chalkidis"
-GIT_URL="https://github.com/Lazaros-Chalkidis/unraid-filesviewer"
+GITHUB_USER="leesonaa"
+GIT_URL="https://github.com/leesonaa/unraid-filesviewer"
 RAW_URL="${GIT_URL/github.com/raw.githubusercontent.com}"
 PACKAGE_DIR_FINAL="packages"
 PACKAGE_DIR_TEMP="package-temp"

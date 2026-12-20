@@ -1,6 +1,12 @@
 
 # Files Viewer
 
+## Version 2026.12.20
+
+### Changed
+- Synology File Station style interface: two-tone toolbar with Upload / Create / Action / Tools menus, left folder tree (favourites, storage, recycle bin), list and icon views with real image and video thumbnails, right-click menu, details panel, status bar with selection count and background task progress
+- Editing is always on; the eye toggle and the checkbox column are gone. Rows are selected by clicking (Ctrl / Shift to extend)
+
 ## Version 2026.11.09
 
 ### Added

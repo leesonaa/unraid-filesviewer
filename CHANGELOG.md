@@ -1,6 +1,11 @@
 
 # Files Viewer
 
+## Version 2026.12.20g
+
+### Fixed
+- Closing the docked terminal no longer shows the browser's "leave this site?" prompt
+
 ## Version 2026.12.20f
 
 ### Fixed

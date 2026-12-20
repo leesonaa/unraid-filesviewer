@@ -4112,19 +4112,28 @@
         }
         return _currentPath;
     }
+    function termFrameReset() {
+        // Remove the iframe instead of navigating it: ttyd asks "leave this site?" on navigation, never on removal.
+        var tm = document.getElementById('fv-term'), old = document.getElementById('fv-term-frame');
+        if (old) old.remove();
+        var fr = document.createElement('iframe');
+        fr.id = 'fv-term-frame'; fr.title = 'Shell';
+        if (tm) tm.appendChild(fr);
+        return fr;
+    }
     function termClose() {
-        var tm = document.getElementById('fv-term'), fr = document.getElementById('fv-term-frame');
-        if (fr) fr.src = 'about:blank';
+        var tm = document.getElementById('fv-term'), old = document.getElementById('fv-term-frame');
+        if (old) old.remove();
         if (tm) tm.hidden = true;
         try { fitView(); } catch (e) {}
     }
     function openShell() {
         var dir = shellDir();
         if (!dir) return;
-        var tm = document.getElementById('fv-term'), fr = document.getElementById('fv-term-frame');
-        if (!tm || !fr) return;
+        var tm = document.getElementById('fv-term');
+        if (!tm) return;
         document.getElementById('fv-term-title').textContent = dir;
-        fr.src = 'about:blank';
+        var fr = termFrameReset();
         tm.hidden = false;
         postJson('shell', { path: dir }).then(function (d) {
             if (d && d.ok && d.url) { fr.src = d.url; setTimeout(function () { try { fr.focus(); } catch (e) {} }, 600); return; }

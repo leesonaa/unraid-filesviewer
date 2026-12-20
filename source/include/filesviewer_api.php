@@ -741,7 +741,7 @@ final class FilesViewerEndpoint
         return ['ok' => true, 'job' => $id];
     }
 
-    private const WRITE_ACTIONS = ['create','rename','delete','save','move','copy','chmod','chown','upload','upload_cancel','job_cancel','recycle_restore','recycle_purge','space_start','fav_toggle','extract','compress','zip_info','search_start','newperms','checksum_start'];
+    private const WRITE_ACTIONS = ['create','rename','delete','save','move','copy','chmod','chown','upload','upload_cancel','job_cancel','recycle_restore','recycle_purge','space_start','fav_toggle','extract','compress','zip_info','search_start','newperms','checksum_start','shell'];
     private const AUDIT_LOG     = '/var/log/filesviewer.log';
     private const EDIT_MAX_BYTES = 2097152;
 
@@ -975,6 +975,28 @@ final class FilesViewerEndpoint
                       'device' => (string)($d['device'] ?? ''), 'temp' => $temp, 'unit' => $unit];
         }
         return ['ok' => true, 'disks' => $out];
+    }
+
+    // Opens Unraid's own web terminal (ttyd, proxied by nginx at /webterminal/<name>/) in a folder.
+    private static function opShell(): array
+    {
+        $real = self::safePath((string)($_POST['path'] ?? ''));
+        if ($real === null || !is_dir($real)) return ['ok' => false, 'error' => 'path not allowed'];
+
+        $bin = '';
+        foreach (['/usr/bin/ttyd', '/usr/local/bin/ttyd'] as $c) { if (is_executable($c)) { $bin = $c; break; } }
+        if ($bin === '') return ['ok' => false, 'error' => 'ttyd is not installed on this system'];
+
+        $name = 'fvshell' . bin2hex(random_bytes(4));
+        $sock = '/var/run/' . $name . '.sock';
+        $inner = 'cd ' . escapeshellarg($real) . ' && exec /bin/bash --login';
+        $cmd = 'setsid nohup ' . escapeshellarg($bin) . ' -i ' . escapeshellarg($sock) . ' -W -o /bin/bash -c ' . escapeshellarg($inner) . ' >/dev/null 2>&1 &';
+        @exec($cmd);
+        for ($i = 0; $i < 40 && !file_exists($sock); $i++) usleep(100000);
+        if (!file_exists($sock)) return ['ok' => false, 'error' => 'could not start the terminal'];
+
+        self::audit('shell', ['path' => $real]);
+        return ['ok' => true, 'url' => '/webterminal/' . $name . '/'];
     }
 
     private static function favList(): array
@@ -2155,6 +2177,7 @@ final class FilesViewerEndpoint
             case 'search_start':  self::respond(self::opSearchStart()); return;
             case 'newperms':      self::respond(self::opNewPerms());    return;
             case 'checksum_start': self::respond(self::opChecksumStart()); return;
+            case 'shell':          self::respond(self::opShell());         return;
 
             default:
                 self::respond(['ok' => false, 'error' => 'unknown action'], 400);

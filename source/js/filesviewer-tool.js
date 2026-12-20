@@ -3845,8 +3845,8 @@
     function ctxHtml(onItem) {
         var spec = onItem
             ? ['open', 'fv-op-download', 'sep', 'fv-op-copy', 'fv-op-move', 'fv-op-rename', 'sep', 'fv-op-compress', 'sep',
-               'fv-op-owner', 'fv-op-perm', 'sep', 'fv-op-locate', 'fv-op-hash', 'fv-op-path', 'sep', 'fv-op-delete']
-            : ['fv-op-create', 'fv-op-upload', 'sep', 'fv-op-search', 'fv-op-path'];
+               'fv-op-owner', 'fv-op-perm', 'sep', 'fv-op-locate', 'fv-op-hash', 'fv-op-path', 'fv-op-shell', 'sep', 'fv-op-delete']
+            : ['fv-op-create', 'fv-op-upload', 'sep', 'fv-op-search', 'fv-op-path', 'fv-op-shell'];
         var h = '', lastSep = true;
         for (var i = 0; i < spec.length; i++) {
             var id = spec[i];
@@ -4101,12 +4101,90 @@
         window.addEventListener('resize', function () { fitView(); });
     }
 
+    // ---- open a shell in a folder (Unraid web terminal) ----------------------
+    function shellDir() {
+        var sel = selectedPaths();
+        if (sel.length === 1) {
+            var e = entryByPath(sel[0]);
+            if (e && e.is_dir) return e.path;
+        }
+        return _currentPath;
+    }
+    function openShell() {
+        var dir = shellDir();
+        if (!dir) return;
+        var w = window.open('about:blank', '_blank');
+        postJson('shell', { path: dir }).then(function (d) {
+            if (d && d.ok && d.url) { if (w) w.location.href = d.url; else window.open(d.url, '_blank'); return; }
+            if (w) w.close();
+            noteModal(T('Open shell here'), '<p class="fv-confirm">' + esc((d && d.error) || T('Request failed.')) + '</p>');
+        }).catch(function () { if (w) w.close(); });
+    }
+
+    // ---- rubber-band selection --------------------------------------------------
+    function marqueeInit() {
+        if (!_bodyEl) return;
+        var box = null, sx = 0, sy = 0, down = false, active = false, base = null;
+        function items() {
+            return _bodyEl.querySelectorAll('.fv-fo__row[data-path]:not(.fv-fo__row--up), .fv-ic__item[data-path]:not(.fv-ic__item--up)');
+        }
+        function update(e) {
+            var x1 = Math.min(sx, e.clientX), y1 = Math.min(sy, e.clientY), x2 = Math.max(sx, e.clientX), y2 = Math.max(sy, e.clientY);
+            box.style.left = x1 + 'px'; box.style.top = y1 + 'px'; box.style.width = (x2 - x1) + 'px'; box.style.height = (y2 - y1) + 'px';
+            var sel = {}, k, its = items();
+            for (k in base) if (Object.prototype.hasOwnProperty.call(base, k)) sel[k] = true;
+            for (var i = 0; i < its.length; i++) {
+                var r = its[i].getBoundingClientRect();
+                if (r.right >= x1 && r.left <= x2 && r.bottom >= y1 && r.top <= y2) sel[its[i].getAttribute('data-path')] = true;
+            }
+            _selected = sel;
+            syncListChecks(); updateSelUi();
+        }
+        function move(e) {
+            if (!down) return;
+            if (!active) {
+                if (Math.abs(e.clientX - sx) < 5 && Math.abs(e.clientY - sy) < 5) return;
+                active = true;
+                box = document.createElement('div'); box.className = 'fv-marquee';
+                document.body.appendChild(box);
+            }
+            update(e);
+        }
+        function up() {
+            document.removeEventListener('mousemove', move, true);
+            document.removeEventListener('mouseup', up, true);
+            down = false;
+            if (box) { box.remove(); box = null; }
+            if (active) {
+                active = false;
+                var stop = function (ev) { ev.stopPropagation(); ev.preventDefault(); };
+                window.addEventListener('click', stop, true);
+                setTimeout(function () { window.removeEventListener('click', stop, true); }, 0);
+            }
+        }
+        _bodyEl.addEventListener('mousedown', function (e) {
+            if (e.button !== 0 || _modal || COARSE) return;
+            if (!_bodyEl.querySelector('.fv-fo, .fv-ic')) return;
+            if (e.target.closest && e.target.closest('a, button, input, textarea, select, th, .fv-fo__h')) return;
+            var rc = _bodyEl.getBoundingClientRect();
+            if (e.clientX > rc.left + _bodyEl.clientWidth || e.clientY > rc.top + _bodyEl.clientHeight) return;
+            down = true; active = false; sx = e.clientX; sy = e.clientY;
+            base = {};
+            if (e.ctrlKey || e.metaKey || e.shiftKey) for (var k in _selected) if (Object.prototype.hasOwnProperty.call(_selected, k)) base[k] = true;
+            e.preventDefault();
+            document.addEventListener('mousemove', move, true);
+            document.addEventListener('mouseup', up, true);
+        });
+    }
+
     function initDsm() {
         _propsEl  = document.getElementById('fv-props');
         _statusEl = document.getElementById('fv-status-text');
         _ctxEl    = document.getElementById('fv-ctx');
         treeInit();
         navInit();
+        marqueeInit();
+        var _shBtn = document.getElementById('fv-op-shell'); if (_shBtn) _shBtn.addEventListener('click', openShell);
         lookInit();
         if (_bodyEl) _bodyEl.addEventListener('error', function (ev) {
             var t = ev.target;

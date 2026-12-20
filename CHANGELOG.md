@@ -1,6 +1,12 @@
 
 # Files Viewer
 
+## Version 2026.12.20d
+
+### Changed
+- Toolbar buttons removed (everything lives in the right-click menu); search box moved into the path bar
+- New: Open shell here (Unraid web terminal in the chosen folder), drag-select (rubber band) in the file list
+
 ## Version 2026.12.20c
 
 ### Changed

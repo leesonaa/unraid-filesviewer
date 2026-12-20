@@ -2099,3 +2099,10 @@ a.fv-nav__btn { display: inline-flex; align-items: center; justify-content: cent
 .fv-tr__tmp { margin-left: auto; padding-left: .6rem; font-size: 1.1rem; color: var(--fv-text-dim); }
 .fv-tr__tmp--hot { color: #d64545; font-weight: 600; }
 .fv-tr__n { white-space: nowrap; }
+
+/* ---- toolbar buttons live in the context menu now; search sits in the path bar ---- */
+.fv-nav .fv-fileops > .fv-tb__btn, .fv-nav .fv-fileops > .fv-dd, .fv-nav .fv-fileops > .fv-fav-wrap { display: none !important; }
+.fv-nav__path .fv-tb__search { flex: 0 0 24rem; margin: 0; padding-left: .8rem; border-left: 1px solid var(--fv-border-subtle); }
+.fv-nav__path .fv-tb__search .fv-filter__input { border: 0 !important; background-color: transparent !important; box-shadow: none !important; }
+.fv-marquee { position: fixed; z-index: 99999; pointer-events: none; border: 1px solid #1e63c4; background: rgba(30,99,196,.16); }
+.fv-fo, .fv-ic { user-select: none; -webkit-user-select: none; }

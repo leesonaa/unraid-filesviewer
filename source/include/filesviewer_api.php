@@ -958,6 +958,25 @@ final class FilesViewerEndpoint
         return $out;
     }
 
+    private static function disksInfo(): array
+    {
+        $ini = @parse_ini_file('/var/local/emhttp/disks.ini', true) ?: [];
+        $cfg = @parse_ini_file('/boot/config/plugins/dynamix/dynamix.cfg', true) ?: [];
+        $unit = (($cfg['display']['unit'] ?? 'C') === 'F') ? 'F' : 'C';
+        $out = [];
+        foreach ($ini as $name => $d) {
+            $type = (string)($d['type'] ?? '');
+            if ($type !== 'Data' && $type !== 'Cache') continue;
+            $name = (string)$name;
+            if (!preg_match('/^[A-Za-z0-9_.-]+$/', $name) || !is_dir('/mnt/' . $name)) continue;
+            $t = $d['temp'] ?? '*';
+            $temp = is_numeric($t) ? (int)round($unit === 'F' ? ((float)$t * 9 / 5 + 32) : (float)$t) : null;
+            $out[] = ['name' => $name, 'path' => '/mnt/' . $name, 'type' => $type,
+                      'device' => (string)($d['device'] ?? ''), 'temp' => $temp, 'unit' => $unit];
+        }
+        return ['ok' => true, 'disks' => $out];
+    }
+
     private static function favList(): array
     {
         return ['ok' => true, 'entries' => self::favEntries()];
@@ -2095,6 +2114,7 @@ final class FilesViewerEndpoint
                 case 'archive':    self::respond(self::archiveList((string)($_GET['path'] ?? '')));  return;
                 case 'recycle_list': self::respond(self::recycleList());                            return;
                 case 'fav_list':   self::respond(self::favList());                                  return;
+                case 'disks':      self::respond(self::disksInfo());                                return;
                 case 'db_info':    self::respond(self::dbInfo((string)($_GET['path'] ?? '')));    return;
                 case 'db_rows':    self::respond(self::dbRows((string)($_GET['path'] ?? '')));    return;
                 case 'job_status': $this->jobStatusAction((string)($_GET['id'] ?? ''));             return;

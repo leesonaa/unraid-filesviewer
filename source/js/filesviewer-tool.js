@@ -3893,7 +3893,29 @@
 
     // ---- directory tree (left column) --------------------------------------
     var _treeEl = null, _treeKids = {}, _treeOpen = {}, _treeCur = '', _treeLoading = {};
-    var _taskTimer = null;
+    var _taskTimer = null, _disks = {};
+    var DRIVE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#52606d" stroke-width="1.8" stroke-linejoin="round"><rect x="2.5" y="7" width="19" height="10" rx="2"/><circle cx="17.5" cy="12" r="1" fill="#52606d"/><path d="M6 12h6"/></svg>';
+    function treeRank(n) {
+        if (n === 'user') return 0;
+        if (n === 'user0') return 1;
+        var d = _disks[n];
+        if (d) return d.type === 'Cache' ? 2 : 3;
+        return 4;
+    }
+    function diskBadge(d) {
+        if (d.temp == null) return '<span class="fv-tr__tmp fv-tr__tmp--off">\u2013</span>';
+        var hot = (d.unit === 'F' ? (d.temp - 32) * 5 / 9 : d.temp) >= 50;
+        return '<span class="fv-tr__tmp' + (hot ? ' fv-tr__tmp--hot' : '') + '">' + d.temp + ' \u00b0' + d.unit + '</span>';
+    }
+    function disksLoad() {
+        return fetchJson('disks').then(function (d) {
+            if (!d || !d.ok) return;
+            var m = {};
+            (d.disks || []).forEach(function (x) { m[x.name] = x; });
+            _disks = m;
+            treeRender();
+        }).catch(function () {});
+    }
 
     function taskUpdate(label, pct) {
         var box = document.getElementById('fv-status-task');
@@ -3918,12 +3940,12 @@
         } else box.hidden = true;
     }
 
-    function treeRow(path, name, depth, hasKids, ico, extra) {
+    function treeRow(path, name, depth, hasKids, ico, extra, badge) {
         var open = !!_treeOpen[path];
         return '<div class="fv-tr__n' + (open ? ' open' : '') + (path === _treeCur && !extra ? ' cur' : '') + '" role="treeitem"' +
                ' data-path="' + esc(path) + '"' + (extra ? ' data-x="' + extra + '"' : '') + ' title="' + esc(path) + '" style="padding-left:' + (0.4 + depth * 1.4) + 'rem">' +
                '<span class="fv-tr__chev" data-chev="1">' + (hasKids ? '\u25b6' : '') + '</span>' +
-               '<span class="fv-tr__ico">' + ico + '</span><span class="fv-tr__nm">' + esc(name) + '</span></div>';
+               '<span class="fv-tr__ico">' + ico + '</span><span class="fv-tr__nm">' + esc(name) + '</span>' + (badge || '') + '</div>';
     }
     function treeKidsHtml(path, depth) {
         if (!_treeOpen[path]) return '';
@@ -3948,8 +3970,11 @@
         if (roots.length === 1) {
             _treeOpen[roots[0]] = true;
             if (!_treeKids[roots[0]] && !_treeLoading[roots[0]]) treeLoad(roots[0]).then(treeRender);
-            var k0 = _treeKids[roots[0]] || [];
-            for (var q = 0; q < k0.length; q++) h += treeRow(k0[q].path, k0[q].name, 0, true, FOLDER_DSM) + treeKidsHtml(k0[q].path, 1);
+            var k0 = (_treeKids[roots[0]] || []).slice().sort(function (a, b) { return treeRank(a.name) - treeRank(b.name) || (a.name < b.name ? -1 : 1); });
+            for (var q = 0; q < k0.length; q++) {
+                var dk = _disks[k0[q].name];
+                h += treeRow(k0[q].path, k0[q].name, 0, true, dk ? DRIVE_SVG : FOLDER_DSM, null, dk ? diskBadge(dk) : '') + treeKidsHtml(k0[q].path, 1);
+            }
         } else roots.forEach(function (r) {
             h += treeRow(r, r.replace(/^.*\//, '') || r, 0, true, FOLDER_DSM) + treeKidsHtml(r, 1);
         });
@@ -4002,6 +4027,8 @@
         _treeEl.addEventListener('click', treeClick);
         favLoad().then(treeRender);
         treeRender();
+        disksLoad();
+        setInterval(disksLoad, 60000);
     }
 
     // ---- back / forward / up / refresh -------------------------------------
@@ -4024,12 +4051,63 @@
         if (r) r.addEventListener('click', function () { loadDir(_currentPath); });
     }
 
+    // ---- colour mode, maximised layout ---------------------------------------
+    var LOOK_KEY = 'filesviewer:look';
+    function lookMode() { try { return localStorage.getItem(LOOK_KEY) === 'auto' ? 'auto' : 'light'; } catch (e) { return 'light'; } }
+    function applyLook(mode) {
+        var w = _rootEl; if (!w) return;
+        var ut = w.getAttribute('data-ut') || 'black', ul = w.getAttribute('data-ul') === '1';
+        ['black', 'white', 'azure', 'gray'].forEach(function (n) { w.classList.remove('fv-theme-' + n); });
+        w.classList.remove('fv-light'); w.classList.remove('fv-dsm');
+        if (mode === 'auto') { w.classList.add('fv-theme-' + ut); if (ul) w.classList.add('fv-light'); }
+        else { w.classList.add('fv-theme-white', 'fv-light', 'fv-dsm'); }
+        var b = document.getElementById('fv-look');
+        if (b) b.title = (mode === 'auto' ? T('Colours: follow the Unraid theme') : T('Colours: light')) + ' \u2014 ' + T('click to switch');
+    }
+    function stickyTop() {
+        var max = 0, els = document.querySelectorAll('body *');
+        for (var i = 0; i < els.length && i < 600; i++) {
+            var cs = window.getComputedStyle(els[i]);
+            if ((cs.position === 'fixed' || cs.position === 'sticky') && cs.top === '0px') {
+                var r = els[i].getBoundingClientRect();
+                if (r.height > 0 && r.height < 120 && r.width > window.innerWidth * 0.5 && r.top <= 1) max = Math.max(max, r.bottom);
+            }
+        }
+        return max;
+    }
+    function fitView() {
+        var w = _rootEl; if (!w) return;
+        var off = stickyTop();
+        w.style.height = '';
+        var top = w.getBoundingClientRect().top + window.pageYOffset;
+        var foot = document.getElementById('footer');
+        var fh = foot ? foot.offsetHeight : 0;
+        var h = window.innerHeight - off - fh - 6;
+        w.style.height = Math.max(420, h) + 'px';
+        window.scrollTo(0, Math.max(0, top - off));
+    }
+    function lookInit() {
+        applyLook(lookMode());
+        var b = document.getElementById('fv-look');
+        if (b) b.addEventListener('click', function () {
+            var m = lookMode() === 'light' ? 'auto' : 'light';
+            try { localStorage.setItem(LOOK_KEY, m); } catch (e) {}
+            applyLook(m);
+        });
+        var ts = document.querySelectorAll('div.title');
+        for (var i = 0; i < ts.length; i++) if (/Files Viewer/i.test(ts[i].textContent || '')) ts[i].style.display = 'none';
+        fitView();
+        setTimeout(fitView, 400);
+        window.addEventListener('resize', function () { fitView(); });
+    }
+
     function initDsm() {
         _propsEl  = document.getElementById('fv-props');
         _statusEl = document.getElementById('fv-status-text');
         _ctxEl    = document.getElementById('fv-ctx');
         treeInit();
         navInit();
+        lookInit();
         if (_bodyEl) _bodyEl.addEventListener('error', function (ev) {
             var t = ev.target;
             if (t && t.classList && t.classList.contains('fv-ic__thumb')) {

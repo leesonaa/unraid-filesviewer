@@ -1,6 +1,13 @@
 
 # Files Viewer
 
+## Version 2026.12.20c
+
+### Changed
+- Maximised layout: single toolbar row (navigation, path, actions, search, view), fills the space under the Unraid menu
+- Disks and pools in the folder tree with drive icon and live temperature (new `disks` API action reading Unraid's disk status)
+- Colour switch in the toolbar: light, or follow the Unraid theme
+
 ## Version 2026.12.20b
 
 ### Changed

@@ -23,7 +23,8 @@ $unraid_theme = $dynamix_cfg['display']['theme'] ?? '';
 if (($cfg['FV_PALETTE'] ?? '') === 'dark')  $unraid_theme = 'black';
 if (($cfg['FV_PALETTE'] ?? '') === 'light') $unraid_theme = 'white';
 $fv_theme   = in_array($unraid_theme, ['black','white','azure','gray'], true) ? $unraid_theme : 'black';
-$fv_theme   = 'white'; // DSM File Station look is light-only
+$unraid_theme_name = $fv_theme;
+$fv_theme   = 'white'; // initial look is light; the in-page switch can follow the Unraid theme
 $fv_light   = in_array($fv_theme, ['white','azure'], true);
 $themeClass = ' fv-theme-' . $fv_theme;
 $fv_light   = true;
@@ -73,7 +74,7 @@ $tool_config_json = json_encode($tool_config, JSON_UNESCAPED_SLASHES | JSON_HEX_
 <link rel="stylesheet" type="text/css" href="/plugins/filesviewer/css/tool.css<?= $asset_v ?>">
 <script>window.filesviewerToolConfig = <?= $tool_config_json ?>;</script>
 
-<div class="fv-wrapper<?= $themeClass . $lightClass . $monoClass ?>"<?= $fv_lang !== '' ? ' lang="' . htmlspecialchars($fv_lang, ENT_QUOTES) . '"' : '' ?>>
+<div class="fv-wrapper<?= $themeClass . $lightClass . $monoClass ?>" data-ut="<?= htmlspecialchars($unraid_theme_name, ENT_QUOTES) ?>" data-ul="<?= in_array($unraid_theme_name, ['white','azure'], true) ? 1 : 0 ?>"<?= $fv_lang !== '' ? ' lang="' . htmlspecialchars($fv_lang, ENT_QUOTES) . '"' : '' ?>>
 
   <div class="fv-panel">
 
@@ -97,6 +98,15 @@ $tool_config_json = json_encode($tool_config, JSON_UNESCAPED_SLASHES | JSON_HEX_
       </div>
     </div>
 
+    <div class="fv-nav">
+      <button type="button" class="fv-nav__btn" id="fv-nav-back" title="<?=fv_('Back')?>" aria-label="<?=fv_('Back')?>" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button type="button" class="fv-nav__btn" id="fv-nav-fwd" title="<?=fv_('Forward')?>" aria-label="<?=fv_('Forward')?>" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button type="button" class="fv-nav__btn" id="fv-nav-up" title="<?=fv_('Up')?>" aria-label="<?=fv_('Up')?>" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+      <button type="button" class="fv-nav__btn" id="fv-nav-refresh" title="<?=fv_('Refresh')?>" aria-label="<?=fv_('Refresh')?>"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></button>
+      <div class="fv-nav__path">          <nav class="fv-crumbs" id="fv-pv-crumbs" aria-label="<?=fv_('Path')?>"></nav>
+            <button type="button" class="fv-star" id="fv-pv-star" title="<?=fv_('Add to favourites')?>" aria-label="<?=fv_('Add to favourites')?>" aria-pressed="false"><svg viewBox="2.7 2.7 18.6 17.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.85-4.2 4.1 1 5.75L12 16.9l-5.2 2.7 1-5.75-4.2-4.1 5.8-.85z"/></svg></button>
+      </div>
+      <div class="fv-pathbar-slot">
     <div class="fv-pathbar">
       <div class="fv-fileops fv-tb" role="toolbar" aria-label="<?=fv_('File actions')?>">
         <button type="button" class="fv-tb__btn fv-tb__btn--pri" id="fv-op-upload" title="<?=fv_('Upload')?>"><i class="fa fa-upload" aria-hidden="true"></i><span><?=fv_('Upload')?></span></button>
@@ -149,15 +159,9 @@ $tool_config_json = json_encode($tool_config, JSON_UNESCAPED_SLASHES | JSON_HEX_
         <button type="button" class="fv-tb__icon" id="fv-op-props" aria-pressed="false" title="<?=fv_('Details panel')?>" aria-label="<?=fv_('Details panel')?>"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 7.2V11M8 5v.1"/></svg></button>
       </div>
     </div>
-
-    <div class="fv-nav">
-      <button type="button" class="fv-nav__btn" id="fv-nav-back" title="<?=fv_('Back')?>" aria-label="<?=fv_('Back')?>" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-      <button type="button" class="fv-nav__btn" id="fv-nav-fwd" title="<?=fv_('Forward')?>" aria-label="<?=fv_('Forward')?>" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-      <button type="button" class="fv-nav__btn" id="fv-nav-up" title="<?=fv_('Up')?>" aria-label="<?=fv_('Up')?>" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
-      <button type="button" class="fv-nav__btn" id="fv-nav-refresh" title="<?=fv_('Refresh')?>" aria-label="<?=fv_('Refresh')?>"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg></button>
-      <div class="fv-nav__path">          <nav class="fv-crumbs" id="fv-pv-crumbs" aria-label="<?=fv_('Path')?>"></nav>
-            <button type="button" class="fv-star" id="fv-pv-star" title="<?=fv_('Add to favourites')?>" aria-label="<?=fv_('Add to favourites')?>" aria-pressed="false"><svg viewBox="2.7 2.7 18.6 17.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.85-4.2 4.1 1 5.75L12 16.9l-5.2 2.7 1-5.75-4.2-4.1 5.8-.85z"/></svg></button>
       </div>
+      <button type="button" class="fv-nav__btn" id="fv-look" title="<?=fv_('Colours')?>" aria-label="<?=fv_('Colours')?>"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16" /><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
+      <a class="fv-nav__btn" id="fv-nav-gear" href="/Settings/FilesViewerSettings" title="<?=fv_('Settings')?>" aria-label="<?=fv_('Settings')?>"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
     </div>
 
     <div class="fv-main">

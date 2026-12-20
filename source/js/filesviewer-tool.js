@@ -4190,7 +4190,7 @@
             e.returnValue = '';
         });
 
-        setMode(!!_cfg.editDefault);
+        setMode(true);
         setSplit(sideOn());
         favLoad();
         loadDir(readDir(), true).then(spResume);

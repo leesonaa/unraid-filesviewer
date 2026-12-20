@@ -1979,3 +1979,7 @@
   background: rgba(0,0,0,.6); color: #fff; font-size: 10px; line-height: 20px; text-align: center; pointer-events: none;
 }
 .fv-props__thumb { display: block; max-width: 100%; max-height: 16rem; margin: 0 auto 1rem; border-radius: 4px; object-fit: contain; }
+
+/* editing is always on: no eye toggle, selection by clicking rows (checkbox column hidden) */
+#fv-mode { display: none !important; }
+.fv-fo__c, .fv-fo__h.fv-fo__c, th.fv-fo__c { display: none; }

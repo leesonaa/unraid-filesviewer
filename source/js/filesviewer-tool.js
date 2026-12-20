@@ -545,6 +545,7 @@
         var hue = (h >>> 0) % 360;
         return { bg: 'hsla(' + hue + ',55%,50%,.18)', fg: 'hsl(' + hue + ',62%,68%)' };
     }
+    var STAR_SVG = '<svg viewBox="0 0 24 24" fill="#f5a623" stroke="#f5a623" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.85-4.2 4.1 1 5.75L12 16.9l-5.2 2.7 1-5.75-4.2-4.1 5.8-.85z"/></svg>';
     var TRASH_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#52606d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
     var FILE_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 2h7l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm7 1.5V8h4.5z"/></svg>';
     var FOLDER_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>';
@@ -3964,7 +3965,7 @@
         var favDirs = _favs.filter(function (f) { return f.is_dir; });
         if (favDirs.length) {
             h += '<div class="fv-tr__grp">' + T('Favourites') + '</div>';
-            favDirs.forEach(function (f) { h += treeRow(f.path, f.name, 0, false, FOLDER_DSM, 'fav'); });
+            favDirs.forEach(function (f) { h += treeRow(f.path, f.name, 0, false, STAR_SVG, 'fav'); });
         }
         h += '<div class="fv-tr__grp">' + T('Storage') + '</div>';
         var roots = _roots.length ? _roots : [];

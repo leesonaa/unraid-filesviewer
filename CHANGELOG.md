@@ -1,6 +1,11 @@
 
 # Files Viewer
 
+## Version 2026.12.20h
+
+### Changed
+- Favourites in the folder tree get a star icon
+
 ## Version 2026.12.20g
 
 ### Fixed

@@ -679,7 +679,20 @@
     var VIEW_KEY = 'filesviewer:view';
     var _viewMode = (function () { try { return localStorage.getItem(VIEW_KEY) === 'grid' ? 'grid' : 'list'; } catch (e) { return 'list'; } })();
 
+    var THUMB_MAX = 12 * 1000 * 1000, _thumbVids = 0;
+    function thumbHtml(e) {
+        if (e.is_dir || e.link) return '';
+        if (e.category === 'img' && (e.size || 0) <= Math.min(THUMB_MAX, _imgMaxBytes) && !/^(tiff?|heic|heif|psd|raw|cr2|nef|arw|dng)$/i.test(e.ext || ''))
+            return '<img class="fv-ic__thumb" loading="lazy" decoding="async" alt="" src="' + esc(serveUrl(e.path)) + '">';
+        if (e.category === 'video' && _thumbVids < 40) {
+            _thumbVids++;
+            return '<video class="fv-ic__thumb" preload="metadata" muted playsinline tabindex="-1" src="' + esc(serveUrl(e.path)) + '#t=0.5"></video><span class="fv-ic__play">\u25b6</span>';
+        }
+        return '';
+    }
+
     function iconViewHtml() {
+        _thumbVids = 0;
         var q = (_filterEl && _filterEl.value) ? _filterEl.value.trim().toLowerCase() : '';
         var rows = [];
         for (var n = 0; n < _lastEntries.length; n++) {
@@ -695,7 +708,7 @@
             var e = rows[i];
             h += '<div class="fv-ic__item' + (_selected[e.path] ? ' selected' : '') + '" data-path="' + esc(e.path) + '"' +
                    ' data-dir="' + (e.is_dir ? '1' : '0') + '" title="' + esc(e.name) + '">' +
-                   '<div class="fv-ic__pic">' + entryIcon(e) + '</div><div class="fv-ic__name">' + esc(e.name) + '</div></div>';
+                   '<div class="fv-ic__pic">' + entryIcon(e) + thumbHtml(e) + '</div><div class="fv-ic__name">' + esc(e.name) + '</div></div>';
         }
         if (!rows.length) {
             h += '<div class="fv-fo__none" style="grid-column:1/-1">' + (q === '' ? T('This folder is empty.') : T('Nothing matches the filter.')) + '</div>';
@@ -1486,6 +1499,7 @@
             renderCrumbs(data.breadcrumb, data.is_root, manyRoots);
             renderList(data);
             applyFilter();
+            try { treeSync(data); } catch (e) {}
         }).catch(function () {
             if (fromInit && _currentPath !== '') { loadDir('', false); return; }
             _listEl.innerHTML = errorBox(T('Request failed.'));
@@ -2152,6 +2166,7 @@
             _favs = d.entries || [];
             refreshStar();
             if (_favOpen) favRender();
+            try { treeRender(); } catch (e) {}
         });
     }
 
@@ -3241,6 +3256,7 @@
             var bt = Number(st.bytes_total) || 0, bd = Number(st.bytes_done) || 0;
             var known = bt > 0 || st.state === 'done';
             var pct = bt > 0 ? Math.min(100, Math.round(bd / bt * 100)) : (st.state === 'done' ? 100 : 0);
+            taskUpdate(verb + (st.current ? ' ' + baseName(st.current) : ''), known ? pct : null);
             var fill = ov.querySelector('#fv-prog-fill');
             fill.style.width = known ? pct + '%' : '100%';
             fill.classList.toggle('fv-prog-fill--busy', !known);
@@ -3257,6 +3273,7 @@
         }
         function finish(st) {
             done = true; if (timer) { clearInterval(timer); timer = null; }
+            taskClear(st && st.state === 'done' ? T('Done.') : '');
             var fails = (st && st.failed) || [], msg;
             if (st && st.state === 'cancelled') msg = cancelMsg;
             else if (st && st.state === 'error') msg = T('Something went wrong.') + ' ' + ((st && st.message) || '') + (op === 'extract' || op === 'compress' ? ' ' + T('Nothing was left behind.') : '');
@@ -3749,7 +3766,7 @@
         if (ents.length === 1) {
             var e = ents[0];
             var pv = (e.mode && e.perms) ? (e.mode + ' (' + e.perms + ')') : permText(e);
-            h += '<div class="fv-props__pic">' + entryIcon(e) + '</div>' +
+            h += '<div class="fv-props__pic">' + (e.category === 'img' && !e.is_dir && (e.size || 0) <= Math.min(THUMB_MAX, _imgMaxBytes) ? '<img class="fv-props__thumb" alt="" src="' + esc(serveUrl(e.path)) + '" onerror="this.style.display=\'none\'">' : entryIcon(e)) + '</div>' +
                  '<div class="fv-props__name">' + esc(e.name) + '</div>' +
                  propRow(T('Type'), typeLabel(e)) +
                  propRow(T('Size'), e.is_dir ? (_measured[e.path] !== undefined ? formatBytes(_measured[e.path]) : '\u2014') : formatBytes(e.size)) +
@@ -3855,10 +3872,127 @@
         _ctxEl.style.top = y + 'px';
     }
 
+    // ---- directory tree (left column) --------------------------------------
+    var _treeEl = null, _treeKids = {}, _treeOpen = {}, _treeCur = '', _treeLoading = {};
+    var _taskTimer = null;
+
+    function taskUpdate(label, pct) {
+        var box = document.getElementById('fv-status-task');
+        if (!box) return;
+        if (_taskTimer) { clearTimeout(_taskTimer); _taskTimer = null; }
+        box.hidden = false;
+        document.getElementById('fv-status-tl').textContent = label || '';
+        var fill = document.getElementById('fv-status-fill');
+        fill.style.width = (pct == null ? 100 : pct) + '%';
+        fill.style.opacity = pct == null ? '.45' : '1';
+        document.getElementById('fv-status-pct').textContent = pct == null ? '' : pct + '%';
+    }
+    function taskClear(msg) {
+        var box = document.getElementById('fv-status-task');
+        if (!box) return;
+        if (msg) {
+            document.getElementById('fv-status-tl').textContent = msg;
+            document.getElementById('fv-status-fill').style.width = '100%';
+            document.getElementById('fv-status-pct').textContent = '100%';
+            if (_taskTimer) clearTimeout(_taskTimer);
+            _taskTimer = setTimeout(function () { box.hidden = true; }, 3000);
+        } else box.hidden = true;
+    }
+
+    function treeRow(path, name, depth, hasKids, ico, extra) {
+        var open = !!_treeOpen[path];
+        return '<div class="fv-tr__n' + (open ? ' open' : '') + (path === _treeCur && !extra ? ' cur' : '') + '" role="treeitem"' +
+               ' data-path="' + esc(path) + '"' + (extra ? ' data-x="' + extra + '"' : '') + ' title="' + esc(path) + '" style="padding-left:' + (0.4 + depth * 1.4) + 'rem">' +
+               '<span class="fv-tr__chev" data-chev="1">' + (hasKids ? '\u25b6' : '') + '</span>' +
+               '<span class="fv-tr__ico">' + ico + '</span><span class="fv-tr__nm">' + esc(name) + '</span></div>';
+    }
+    function treeKidsHtml(path, depth) {
+        if (!_treeOpen[path]) return '';
+        var k = _treeKids[path];
+        if (!k) return '<div class="fv-tr__none" style="padding-left:' + (0.4 + depth * 1.4) + 'rem">\u2026</div>';
+        var h = '';
+        for (var i = 0; i < k.length; i++) {
+            h += treeRow(k[i].path, k[i].name, depth, k[i].sub !== false, FOLDER_DSM) + treeKidsHtml(k[i].path, depth + 1);
+        }
+        return h;
+    }
+    function treeRender() {
+        if (!_treeEl) return;
+        var h = '';
+        var favDirs = _favs.filter(function (f) { return f.is_dir; });
+        if (favDirs.length) {
+            h += '<div class="fv-tr__grp">' + T('Favourites') + '</div>';
+            favDirs.forEach(function (f) { h += treeRow(f.path, f.name, 0, false, FOLDER_DSM, 'fav'); });
+        }
+        h += '<div class="fv-tr__grp">' + T('Storage') + '</div>';
+        var roots = _roots.length ? _roots : [];
+        roots.forEach(function (r) {
+            h += treeRow(r, r.replace(/^.*\//, '') || r, 0, true, FOLDER_DSM) + treeKidsHtml(r, 1);
+        });
+        if (_recycleOn) h += '<div class="fv-tr__grp"> </div>' + treeRow('', T('Recycle Bin'), 0, false, FILE_SVG, 'bin');
+        _treeEl.innerHTML = h;
+        var cur = _treeEl.querySelector('.fv-tr__n.cur');
+        if (cur && cur.scrollIntoView) { try { cur.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
+    }
+    function treeLoad(path) {
+        if (_treeKids[path] || _treeLoading[path]) return Promise.resolve();
+        _treeLoading[path] = true;
+        return fetchJson('list', 'path=' + encodeURIComponent(path)).then(function (d) {
+            _treeLoading[path] = false;
+            if (d && d.ok) {
+                _treeKids[path] = (d.entries || []).filter(function (e) { return e.is_dir && !e.link; })
+                    .map(function (e) { return { name: e.name, path: e.path }; })
+                    .sort(function (a, b) { return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; });
+            } else _treeKids[path] = [];
+        }).catch(function () { _treeLoading[path] = false; _treeKids[path] = []; });
+    }
+    function treeSync(data) {
+        if (!_treeEl) return;
+        _treeCur = (data && data.path) || '';
+        var chain = [];
+        var bc = (data && data.breadcrumb) || [];
+        for (var i = 0; i < bc.length; i++) if (bc[i].path) chain.push(bc[i].path);
+        if (_treeCur && chain.indexOf(_treeCur) === -1) chain.push(_treeCur);
+        chain.forEach(function (p) { _treeOpen[p] = true; });
+        treeRender();
+        var need = chain.filter(function (p) { return !_treeKids[p]; });
+        if (need.length) Promise.all(need.map(treeLoad)).then(treeRender);
+    }
+    function treeClick(e) {
+        var n = e.target.closest ? e.target.closest('.fv-tr__n') : null;
+        if (!n) return;
+        var path = n.getAttribute('data-path'), x = n.getAttribute('data-x');
+        if (x === 'bin') { if (_recycleBtn && !_recycleBtn.disabled) _recycleBtn.click(); return; }
+        var chev = e.target.getAttribute && e.target.getAttribute('data-chev');
+        if (chev && !x) {
+            _treeOpen[path] = !_treeOpen[path];
+            treeRender();
+            if (_treeOpen[path] && !_treeKids[path]) treeLoad(path).then(treeRender);
+            return;
+        }
+        loadDir(path);
+    }
+    function treeInit() {
+        _treeEl = document.getElementById('fv-tree');
+        if (!_treeEl) return;
+        _treeEl.addEventListener('click', treeClick);
+        favLoad().then(treeRender);
+        treeRender();
+    }
+
     function initDsm() {
         _propsEl  = document.getElementById('fv-props');
         _statusEl = document.getElementById('fv-status-text');
         _ctxEl    = document.getElementById('fv-ctx');
+        treeInit();
+        if (_bodyEl) _bodyEl.addEventListener('error', function (ev) {
+            var t = ev.target;
+            if (t && t.classList && t.classList.contains('fv-ic__thumb')) {
+                var pic = t.parentNode; var pl = pic && pic.querySelector('.fv-ic__play');
+                if (pl) pl.remove();
+                t.remove();
+            }
+        }, true);
 
         var dds = document.querySelectorAll('.fv-dd__btn');
         Array.prototype.forEach.call(dds, function (btn) {

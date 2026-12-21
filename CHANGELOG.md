@@ -1,6 +1,10 @@
 
 # Files Viewer
 
+## Version 2026.12.21o
+
+- Syntax check now also covers JavaScript (bundled acorn, scripts and modules), XML/SVG and related formats (browser parser), and on the server Ruby, Go (gofmt) and TOML when the tools exist.
+
 ## Version 2026.12.21n
 
 - The details panel now shows which disk holds the item inline (disk, device, size, filesystem, temperature) instead of a button that opened a dialog. Paths under /mnt/user show a "Look" link so sleeping disks are not woken unasked.

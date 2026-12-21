@@ -3646,7 +3646,9 @@
         var ext = ((_editCtx && _editCtx.ext) || '').toLowerCase();
         if (ext === 'json') return 'json';
         if (ext === 'yml' || ext === 'yaml') return 'yaml';
-        if (/^(php|phtml|sh|bash|zsh|py)$/.test(ext)) return 'server';
+        if (/^(js|mjs|cjs)$/.test(ext)) return 'js';
+        if (/^(xml|svg|plist|xsd|xsl|xslt|rss|atom|kml|gpx)$/.test(ext)) return 'xml';
+        if (/^(php|phtml|sh|bash|zsh|py|rb|go|toml)$/.test(ext)) return 'server';
         return '';
     }
     function lintShow(res) {
@@ -3722,6 +3724,27 @@
             return jsonErrAt(text) || { error: String(e.message), line: 1 };
         }
     }
+    function lintJs(text) {
+        if (!text.trim()) return null;
+        if (!window.acorn) return false;
+        function run(type) { window.acorn.parse(text, { ecmaVersion: 'latest', sourceType: type, allowHashBang: true, allowReturnOutsideFunction: true, allowAwaitOutsideFunction: true }); }
+        try { run('script'); return null; } catch (e1) {
+            try { run('module'); return null; } catch (e2) {
+                var e = (e1.pos !== undefined && e1.pos >= e2.pos) ? e1 : e2;
+                return { error: String(e.message).replace(/\s*\(\d+:\d+\)$/, ''), line: e.loc ? e.loc.line : 1 };
+            }
+        }
+    }
+    function lintXml(text) {
+        if (!text.trim()) return null;
+        var doc;
+        try { doc = new DOMParser().parseFromString(text, 'application/xml'); } catch (e) { return false; }
+        var pe = doc.getElementsByTagName('parsererror')[0];
+        if (!pe) return null;
+        var msg = (pe.textContent || '').replace(/\s+/g, ' ').trim();
+        var m = /error on line (\d+) at column \d+:\s*(.*?)(?:Below is a rendering.*)?$/i.exec(msg) || /line\s+(\d+)[^:]*:\s*(.*)$/i.exec(msg);
+        return { error: (m ? m[2] : msg).replace(/^This page contains the following errors:\s*/i, '').trim().slice(0, 160) || 'XML', line: m ? +m[1] : 1 };
+    }
     function lintYaml(text) {
         if (!text.trim()) return null;
         if (!window.jsyaml) return false;
@@ -3740,6 +3763,8 @@
             var text = ta.value, gen = ++_lintGen, r;
             if (kind === 'json') r = lintJson(text);
             else if (kind === 'yaml') r = lintYaml(text);
+            else if (kind === 'js') r = lintJs(text);
+            else if (kind === 'xml') r = lintXml(text);
             if (kind !== 'server') { lintShow(r === false ? null : (r || {})); return; }
             if (!text.trim()) { lintShow(null); return; }
             postJson('lint', { ext: _editCtx.ext, content: text }).then(function (d) {

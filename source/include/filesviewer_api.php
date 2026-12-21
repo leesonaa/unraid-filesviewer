@@ -2106,7 +2106,7 @@ final class FilesViewerEndpoint
         $content = (string)($_POST['content'] ?? '');
         if (strlen($content) > self::EDIT_MAX_BYTES) return ['ok' => true, 'supported' => false];
         $bin = static function (array $names): string {
-            foreach ($names as $n) foreach (['/usr/bin/', '/usr/local/bin/', '/bin/'] as $d) if (is_executable($d . $n)) return $d . $n;
+            foreach ($names as $n) foreach (['/usr/bin/', '/usr/local/bin/', '/bin/', '/usr/local/go/bin/'] as $d) if (is_executable($d . $n)) return $d . $n;
             return '';
         };
         $tmp = tempnam(sys_get_temp_dir(), 'fvlint');
@@ -2136,6 +2136,29 @@ final class FilesViewerEndpoint
                     $code = "import sys,ast\ntry:\n ast.parse(open(sys.argv[1],'rb').read(), 'x')\nexcept SyntaxError as e:\n print('%s|%s' % (e.lineno or 1, e.msg)); sys.exit(1)";
                     @exec('timeout 10 ' . escapeshellarg($b) . ' -c ' . escapeshellarg($code) . ' ' . escapeshellarg($tmp) . ' 2>&1', $out, $rc);
                     if ($rc !== 0) foreach ($out as $l) if (preg_match('/^(\d+)\|(.*)$/', $l, $m)) { $errors[] = ['line' => (int)$m[1], 'message' => trim($m[2])]; break; }
+                }
+            } elseif ($ext === 'rb') {
+                $b = $bin(['ruby']);
+                if ($b === '') { $supported = false; }
+                else {
+                    @exec('timeout 10 ' . escapeshellarg($b) . ' -c ' . escapeshellarg($tmp) . ' 2>&1', $out, $rc);
+                    if ($rc !== 0) foreach ($out as $l) if (preg_match('/:(\d+):\s*(?:syntax error,?\s*)?(.*)$/', $l, $m)) { $errors[] = ['line' => (int)$m[1], 'message' => trim($m[2])]; break; }
+                }
+            } elseif ($ext === 'go') {
+                $b = $bin(['gofmt']);
+                if ($b === '') { $supported = false; }
+                else {
+                    @exec('timeout 10 ' . escapeshellarg($b) . ' -e ' . escapeshellarg($tmp) . ' 2>&1 >/dev/null', $out, $rc);
+                    foreach ($out as $l) if (preg_match('/:(\d+):\d+:\s*(.*)$/', $l, $m)) { $errors[] = ['line' => (int)$m[1], 'message' => trim($m[2])]; $rc = 1; break; }
+                }
+            } elseif ($ext === 'toml') {
+                $b = $bin(['python3', 'python']);
+                if ($b === '') { $supported = false; }
+                else {
+                    $code = "import sys\ntry:\n import tomllib\nexcept Exception:\n print('NOLIB'); sys.exit(3)\ntry:\n tomllib.loads(open(sys.argv[1],'rb').read().decode('utf-8'))\nexcept Exception as e:\n import re\n m=re.search(r'line (\\d+)', str(e))\n print('%s|%s' % (m.group(1) if m else 1, re.sub(r' \\(at line.*\\)$','',str(e)))); sys.exit(1)";
+                    @exec('timeout 10 ' . escapeshellarg($b) . ' -c ' . escapeshellarg($code) . ' ' . escapeshellarg($tmp) . ' 2>&1', $out, $rc);
+                    if ($rc === 3) { $supported = false; }
+                    elseif ($rc !== 0) foreach ($out as $l) if (preg_match('/^(\d+)\|(.*)$/', $l, $m)) { $errors[] = ['line' => (int)$m[1], 'message' => trim($m[2])]; break; }
                 }
             } else {
                 $supported = false;

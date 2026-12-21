@@ -2,12 +2,12 @@
 <!DOCTYPE PLUGIN [
  <!ENTITY name      "filesviewer">
  <!ENTITY author    "Lazaros Chalkidis">
- <!ENTITY version   "2026.12.21n">
+ <!ENTITY version   "2026.12.21o">
  <!ENTITY branch    "main">
  <!ENTITY gitURL    "https://github.com/leesonaa/unraid-filesviewer">
 <!ENTITY pluginURL "&gitURL;/raw/&branch;/packages/&name;-&version;.txz">
  <!ENTITY selfURL   "https://raw.githubusercontent.com/leesonaa/unraid-filesviewer/&branch;/&name;.plg">
- <!ENTITY md5       "efe11f0041454de1f129602f1c4f0616">
+ <!ENTITY md5       "9aba647e02fd44350a72d2a43e66ee77">
  <!ENTITY launch    "Settings/FilesViewerSettings">
 ]>
 
@@ -27,6 +27,10 @@ A file browser and manager. Previews files and manages daily tasks. Deletes file
 <![CDATA[
 
 # Files Viewer
+
+## Version 2026.12.21o
+
+- Syntax check now also covers JavaScript (bundled acorn, scripts and modules), XML/SVG and related formats (browser parser), and on the server Ruby, Go (gofmt) and TOML when the tools exist.
 
 ## Version 2026.12.21n
 

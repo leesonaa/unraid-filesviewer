@@ -1887,6 +1887,7 @@
         for (var i = 0; i < items.length; i++) items[i].classList.toggle('kbd', i === idx);
         if (idx >= 0 && items[idx] && items[idx].scrollIntoView) items[idx].scrollIntoView({ block: 'nearest' });
     }
+    var _taBuf = '', _taAt = 0;
     function onKey(e) {
         if (!_listEl || _modal || _lb) return;
         var tag = e.target && e.target.tagName;
@@ -1909,6 +1910,32 @@
         if (!inFilter && e.key === 'Delete' && _deleteBtn && !_deleteBtn.disabled) { e.preventDefault(); promptDelete(); return; }
         if (!inFilter && e.key === 'F2' && _renameBtn && !_renameBtn.disabled) { e.preventDefault(); promptRename(); return; }
 
+        // type-ahead: press letters to jump to (and select) the entry whose name starts with them
+        if (!inFilter && !_previewFile && !e.ctrlKey && !e.metaKey && !e.altKey && e.key && e.key.length === 1 && e.key !== ' ') {
+            var tItems = visibleItems().filter(function (it) { return !it.classList.contains('fv-item--up'); });
+            if (tItems.length) {
+                var now = Date.now(), ch = e.key.toLowerCase();
+                var cycle = (_taBuf === ch && now - _taAt < 1500);
+                _taBuf = (now - _taAt < 800 && !cycle) ? _taBuf + ch : ch;
+                _taAt = now;
+                var nameOf = function (it) { return baseName(it.getAttribute('data-path') || '').toLowerCase(); };
+                var cur = kbdIndex(tItems), hit = -1, n = tItems.length, k;
+                var start = cycle ? cur + 1 : (_taBuf.length > 1 && cur >= 0 ? cur : cur + 1);
+                for (k = 0; k < n; k++) {
+                    var ix = (Math.max(start, 0) + k) % n;
+                    if (nameOf(tItems[ix]).indexOf(cycle ? ch : _taBuf) === 0) { hit = ix; break; }
+                }
+                if (hit >= 0) {
+                    e.preventDefault();
+                    setKbd(tItems, hit);
+                    if (_editMode) {
+                        _selected = {}; _selected[tItems[hit].getAttribute('data-path')] = true;
+                        syncListChecks(); updateSelUi();
+                    }
+                }
+                return;
+            }
+        }
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
             var items = visibleItems();
             if (!items.length) return;

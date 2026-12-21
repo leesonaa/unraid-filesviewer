@@ -1,6 +1,10 @@
 
 # Files Viewer
 
+## Version 2026.12.21m
+
+- Type-ahead in the file list: press letters to jump to and select the entry whose name starts with them; press the same letter again to cycle through matches.
+
 ## Version 2026.12.21l
 
 - Editor now has live syntax highlighting (JSON, YAML, HTML/XML, Python, shell, PHP, C/C++, Go, JS/TS, CSS, INI, SQL, Rust, Java, Markdown and more; type is detected from the extension or content). Files over 400 KB stay plain for speed.

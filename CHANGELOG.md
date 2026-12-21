@@ -1,6 +1,10 @@
 
 # Files Viewer
 
+## Version 2026.12.21b
+
+- Copy / move / extract / compress now run in the background: progress and a cancel button live in the status bar instead of a blocking dialog.
+
 ## Version 2026.12.21a
 
 ### Changed

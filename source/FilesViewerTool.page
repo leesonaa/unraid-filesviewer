@@ -208,7 +208,7 @@ $tool_config_json = json_encode($tool_config, JSON_UNESCAPED_SLASHES | JSON_HEX_
       <iframe id="fv-term-frame" title="Shell"></iframe>
     </div>
 
-    <div class="fv-status" id="fv-status" aria-live="polite"><span class="fv-status__text" id="fv-status-text"></span><span class="fv-status__task" id="fv-status-task" hidden><span class="fv-status__tl" id="fv-status-tl"></span><span class="fv-status__bar"><span class="fv-status__fill" id="fv-status-fill"></span></span><span class="fv-status__pct" id="fv-status-pct"></span></span></div>
+    <div class="fv-status" id="fv-status" aria-live="polite"><span class="fv-status__text" id="fv-status-text"></span><span class="fv-status__task" id="fv-status-task" hidden><span class="fv-status__tl" id="fv-status-tl"></span><span class="fv-status__bar"><span class="fv-status__fill" id="fv-status-fill"></span></span><span class="fv-status__pct" id="fv-status-pct"></span><button type="button" class="fv-status__x" id="fv-status-cancel" hidden title="<?=fv_('Cancel')?>" aria-label="<?=fv_('Cancel')?>">&times;</button></span></div>
 
   </div>
 

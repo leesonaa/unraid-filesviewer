@@ -3259,12 +3259,20 @@
               '<div class="fv-prog-cur" id="fv-prog-cur">' + T('starting') + '…</div>' +
             '</div>';
         var done = false, timer = null, t0 = Date.now();
-        var ov = modalOpen(verb, inner, T('Cancel'), 'fv-btn--danger', function (ov) {
-            if (done) { modalClose(); return; }
-            var btn = ov.querySelector('.fv-modal__ok');
-            if (btn) { btn.disabled = true; btn.textContent = T('Cancelling') + '…'; }
-            postJson('job_cancel', { id: jobId });
-        }, true);
+        // runs in the background: progress lives in the status bar, the page stays usable
+        var ov = document.createElement('div');
+        ov.innerHTML = inner + '<div class="fv-modal__body"></div><button class="fv-modal__ok"></button>';
+        var cancelBtn = document.getElementById('fv-status-cancel');
+        if (cancelBtn) {
+            cancelBtn.hidden = false;
+            cancelBtn.onclick = function () {
+                if (done) return;
+                cancelBtn.hidden = true;
+                taskUpdate(T('Cancelling') + '\u2026', null);
+                postJson('job_cancel', { id: jobId });
+            };
+        }
+        taskUpdate(verb + '\u2026', null);
 
         function paint(st) {
             var bt = Number(st.bytes_total) || 0, bd = Number(st.bytes_done) || 0;
@@ -3287,7 +3295,7 @@
         }
         function finish(st) {
             done = true; if (timer) { clearInterval(timer); timer = null; }
-            taskClear(st && st.state === 'done' ? T('Done.') : '');
+            if (cancelBtn) { cancelBtn.hidden = true; cancelBtn.onclick = null; }
             var fails = (st && st.failed) || [], msg;
             if (st && st.state === 'cancelled') msg = cancelMsg;
             else if (st && st.state === 'error') msg = T('Something went wrong.') + ' ' + ((st && st.message) || '') + (op === 'extract' || op === 'compress' ? ' ' + T('Nothing was left behind.') : '');
@@ -3301,9 +3309,8 @@
                 if ((op === 'compress' || op === 'extract') && st.name) msg += ' ' + tf('Saved as %s.', st.name);
             }
             var extra = fails.length ? '<p class="fv-confirm" style="color:var(--fv-warn-text)">' + T('Skipped:') + '<br>' + fails.map(esc).join('<br>') + '</p>' : '';
-            var b = ov.querySelector('.fv-modal__body'); if (b) b.innerHTML = '<p class="fv-confirm">' + esc(msg) + '</p>' + extra;
-            var btn = ov.querySelector('.fv-modal__ok');
-            if (btn) { btn.disabled = false; btn.textContent = T('Close'); btn.className = 'fv-btn fv-btn--primary fv-modal__ok'; }
+            if (st && (st.state === 'done' || st.state === 'cancelled') && !fails.length) taskClear(msg);
+            else { taskClear(''); noteModal(verb, '<p class="fv-confirm">' + esc(msg) + '</p>' + extra); }
             loadDir(_currentPath);
         }
         function poll() {

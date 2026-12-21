@@ -1,6 +1,10 @@
 
 # Files Viewer
 
+## Version 2026.12.21p
+
+- Button at the left of the nav row folds / unfolds the folder sidebar; the choice is remembered.
+
 ## Version 2026.12.21o
 
 - Syntax check now also covers JavaScript (bundled acorn, scripts and modules), XML/SVG and related formats (browser parser), and on the server Ruby, Go (gofmt) and TOML when the tools exist.

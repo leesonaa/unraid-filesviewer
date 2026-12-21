@@ -4361,6 +4361,17 @@
         var b = document.getElementById('fv-nav-back'), f = document.getElementById('fv-nav-fwd'),
             u = document.getElementById('fv-nav-up'), r = document.getElementById('fv-nav-refresh'), hm = document.getElementById('fv-nav-home');
         if (hm) hm.addEventListener('click', function () { loadDir(_roots.length === 1 ? _roots[0] : ''); });
+        var sd = document.getElementById('fv-nav-side');
+        if (sd) {
+            var setSide = function (open, save) {
+                var wr = document.querySelector('.fv-wrapper'); if (wr) wr.classList.toggle('fv-side-off', !open);
+                sd.setAttribute('aria-pressed', open ? 'true' : 'false');
+                if (save) { try { localStorage.setItem('filesviewer:side', open ? '1' : '0'); } catch (e) {} }
+            };
+            var saved = null; try { saved = localStorage.getItem('filesviewer:side'); } catch (e) {}
+            setSide(saved !== '0', false);
+            sd.addEventListener('click', function () { setSide(sd.getAttribute('aria-pressed') !== 'true', true); });
+        }
         if (b) b.addEventListener('click', function () { if (_hi > 0) { _histTarget = _hist[_hi - 1]; _hi--; loadDir(_histTarget); } });
         if (f) f.addEventListener('click', function () { if (_hi < _hist.length - 1) { _histTarget = _hist[_hi + 1]; _hi++; loadDir(_histTarget); } });
         if (u) u.addEventListener('click', function () { if (_lastParent) loadDir(_lastParent); });

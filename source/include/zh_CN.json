@@ -346,5 +346,6 @@
  "control character in string": "字符串中含有控制字符",
  "unterminated string": "字符串未结束",
  "extra data after the value": "值之后还有多余内容",
- "trailing comma": "多余的逗号（后面没有内容了）"
+ "trailing comma": "多余的逗号（后面没有内容了）",
+ "Toggle sidebar": "折叠/展开侧边栏"
 }

@@ -2185,3 +2185,6 @@ a.fv-nav__btn { display: inline-flex; align-items: center; justify-content: cent
 .fv-props__row small{color:var(--fv-text-dim);font-size:1.05rem}
 .fv-props__hint{margin:-.3rem 0 .9rem;font-size:1.05rem;color:var(--fv-text-dim);line-height:1.4}
 .fv-props__lk{color:var(--fv-accent);text-decoration:none}
+
+.fv-wrapper.fv-side-off .fv-tree{display:none !important}
+.fv-nav__btn#fv-nav-side[aria-pressed=true]{color:var(--fv-accent) !important}

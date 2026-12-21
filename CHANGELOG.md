@@ -1,6 +1,10 @@
 
 # Files Viewer
 
+## Version 2026.12.21f
+
+- Settings page is now fully translated into Chinese (built-in strings, used when the Unraid language is Chinese).
+
 ## Version 2026.12.21e
 
 - Files with an unknown type (e.g. .config, no extension) are tried as text on open and edited live; real binaries still show the info card.

@@ -1,6 +1,12 @@
 
 # Files Viewer
 
+## Version 2026.12.21a
+
+### Changed
+- Copy / Cut / Paste like a desktop file manager (right-click menu and Ctrl+C / Ctrl+X / Ctrl+V); the old pick-a-destination dialog is no longer in the menu
+- Clicking an empty area clears the selection
+
 ## Version 2026.12.21
 
 ### Changed

@@ -231,5 +231,10 @@
 "Colours: light": "颜色：浅色",
 "click to switch": "点击切换",
 "Open shell here": "在此打开 Shell",
-"Home": "主页"
+"Home": "主页",
+"Cut": "剪切",
+"Paste": "粘贴",
+"Paste into this folder": "粘贴到此文件夹",
+"items": "项",
+"open the destination folder and paste": "到目标文件夹粘贴"
 }

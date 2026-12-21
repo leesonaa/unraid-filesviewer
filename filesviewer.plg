@@ -2,12 +2,12 @@
 <!DOCTYPE PLUGIN [
  <!ENTITY name      "filesviewer">
  <!ENTITY author    "Lazaros Chalkidis">
- <!ENTITY version   "2026.12.21">
+ <!ENTITY version   "2026.12.21a">
  <!ENTITY branch    "main">
  <!ENTITY gitURL    "https://github.com/leesonaa/unraid-filesviewer">
 <!ENTITY pluginURL "&gitURL;/raw/&branch;/packages/&name;-&version;.txz">
  <!ENTITY selfURL   "https://raw.githubusercontent.com/leesonaa/unraid-filesviewer/&branch;/&name;.plg">
- <!ENTITY md5       "72d68bbf6d0e246be58e47c4e1b11c7c">
+ <!ENTITY md5       "2524787eeedc4169a09d7ec6e5fc6459">
  <!ENTITY launch    "Settings/FilesViewerSettings">
 ]>
 
@@ -27,6 +27,12 @@ A file browser and manager. Previews files and manages daily tasks. Deletes file
 <![CDATA[
 
 # Files Viewer
+
+## Version 2026.12.21a
+
+### Changed
+- Copy / Cut / Paste like a desktop file manager (right-click menu and Ctrl+C / Ctrl+X / Ctrl+V); the old pick-a-destination dialog is no longer in the menu
+- Clicking an empty area clears the selection
 
 ## Version 2026.12.21
 

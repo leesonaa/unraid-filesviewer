@@ -1,6 +1,10 @@
 
 # Files Viewer
 
+## Version 2026.12.21h
+
+- The folder tree now follows the file list: it opens only the path to the current folder and folds everything else, so going up or pressing Home collapses it.
+
 ## Version 2026.12.21g
 
 - Editor find/replace bar is hidden until opened and its close button now works.

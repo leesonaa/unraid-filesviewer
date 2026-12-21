@@ -4036,7 +4036,11 @@
         var bc = (data && data.breadcrumb) || [];
         for (var i = 0; i < bc.length; i++) if (bc[i].path) chain.push(bc[i].path);
         if (_treeCur && chain.indexOf(_treeCur) === -1) chain.push(_treeCur);
-        chain.forEach(function (p) { _treeOpen[p] = true; });
+        // the tree follows the browser: open exactly the path to the current folder, fold everything else
+        var keep = {};
+        chain.forEach(function (p) { keep[p] = true; });
+        ((_roots || [])).forEach(function (r) { keep[r] = true; });
+        _treeOpen = keep;
         treeRender();
         var need = chain.filter(function (p) { return !_treeKids[p]; });
         if (need.length) Promise.all(need.map(treeLoad)).then(treeRender);

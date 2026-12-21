@@ -1,6 +1,10 @@
 
 # Files Viewer
 
+## Version 2026.12.21i
+
+- Right-click an archive: "Extract to a same-name folder" unpacks next to it into a folder named after the archive, even when it holds a single item.
+
 ## Version 2026.12.21h
 
 - The folder tree now follows the file list: it opens only the path to the current folder and folds everything else, so going up or pressing Home collapses it.

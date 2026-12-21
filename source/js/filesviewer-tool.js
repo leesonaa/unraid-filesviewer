@@ -1447,6 +1447,16 @@
         var inp = ov.querySelector('#fv-cx-name'); inp.focus(); inp.select();
     }
 
+    var ARCH_RE = /\.(zip|tar\.gz|tgz|tar\.bz2|tbz2?|tar\.xz|txz|tar)$/i;
+    function extractHere(path) {
+        var stem = baseName(path).replace(ARCH_RE, '');
+        statusNote(T('Extracting') + ' ' + baseName(path) + '\u2026');
+        postJson('extract', { path: path, name: stem, wrap: 1 }).then(function (d) {
+            if (!d || !d.ok) { noteModal(T('Extract'), '<p class="fv-confirm">' + esc((d && d.error) || T('Could not start.')) + '</p>'); return; }
+            openProgress('extract', d.job);
+        });
+    }
+
     function promptExtract(path, name, folder, top) {
         var single = !!(top && top.count === 1), what, label, def;
         if (single) {
@@ -3870,8 +3880,10 @@
     function ctxHtml(onItem) {
         var oneDir = false;
         if (onItem) { var sp0 = selectedPaths(); if (sp0.length === 1) { var e0 = entryByPath(sp0[0]); oneDir = !!(e0 && e0.is_dir); } }
+        var xa = false;
+        if (onItem && _editMode) { var sp1 = selectedPaths(); if (sp1.length === 1) { var e1 = entryByPath(sp1[0]); xa = !!(e1 && !e1.is_dir && ARCH_RE.test(e1.name)); } }
         var spec = onItem
-            ? ['open', 'fv-op-download', 'sep', 'clip-copy', 'clip-cut'].concat(oneDir ? ['clip-paste-in'] : []).concat(['fv-op-rename', 'sep', 'fv-op-compress', 'sep',
+            ? ['open', 'fv-op-download', 'sep'].concat(xa ? ['x-here', 'sep'] : []).concat(['clip-copy', 'clip-cut']).concat(oneDir ? ['clip-paste-in'] : []).concat(['fv-op-rename', 'sep', 'fv-op-compress', 'sep',
                'fv-op-owner', 'fv-op-perm', 'sep', 'fv-op-locate', 'fv-op-hash', 'fv-op-path', 'fv-op-shell', 'sep', 'fv-op-delete'])
             : ['fv-op-create', 'fv-op-upload', 'sep', 'clip-paste', 'sep', 'fv-op-search', 'fv-op-path', 'fv-op-shell'];
         var h = '', lastSep = true;
@@ -3882,6 +3894,10 @@
                 var cd = { 'clip-copy': ['fa-files-o', T('Copy'), 'Ctrl+C', false], 'clip-cut': ['fa-scissors', T('Cut'), 'Ctrl+X', false],
                            'clip-paste': ['fa-clipboard', T('Paste'), 'Ctrl+V', !_clip], 'clip-paste-in': ['fa-clipboard', T('Paste into this folder'), '', !_clip] }[id];
                 h += '<button type="button" role="menuitem" class="fv-mi" data-ctx="' + id + '"' + (cd[3] ? ' disabled' : '') + '><i class="fa ' + cd[0] + '" aria-hidden="true"></i><span>' + esc(cd[1]) + '</span>' + (cd[2] ? '<kbd>' + cd[2] + '</kbd>' : '') + '</button>';
+                lastSep = false; continue;
+            }
+            if (id === 'x-here') {
+                h += '<button type="button" role="menuitem" class="fv-mi" data-ctx="x-here"><i class="fa fa-file-archive-o" aria-hidden="true"></i><span>' + T('Extract to a same-name folder') + '</span></button>';
                 lastSep = false; continue;
             }
             if (id === 'open') {
@@ -4374,6 +4390,7 @@
             if (cx === 'clip-cut') { clipSet('cut'); return; }
             if (cx === 'clip-paste') { clipPaste(); return; }
             if (cx === 'clip-paste-in') { if (sel.length === 1) clipPaste(sel[0]); return; }
+            if (cx === 'x-here') { if (sel.length === 1) extractHere(sel[0]); return; }
             if (cx === 'open') {
                 if (sel.length === 1) { var en = entryByPath(sel[0]); if (en) openEntry(en.path, !!en.is_dir); }
                 return;

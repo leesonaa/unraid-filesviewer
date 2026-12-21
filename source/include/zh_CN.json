@@ -334,5 +334,6 @@
  "Where Files Viewer can look": "Files Viewer 可以查看的范围",
  "Which field decides the order of entries. Clicking a column header in the table view overrides this for that browser": "决定条目排序的字段。在表格视图中点击列标题，会在该浏览器上覆盖此设置",
  "part of VIEWERS Suite": "VIEWERS 套件的一部分",
- "Replace with": "替换为"
+ "Replace with": "替换为",
+ "Extract to a same-name folder": "解压到同名文件夹"
 }

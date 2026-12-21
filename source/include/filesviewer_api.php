@@ -734,7 +734,7 @@ final class FilesViewerEndpoint
 
         $id   = self::jobNewId();
         $dest = $parent . '/.fvextract-' . $id;
-        if (!self::jobSpawn($id, ['op' => 'extract', 'archive' => $real, 'dest' => $dest, 'name' => $name, 'single' => $single, 'format' => $fmt])) {
+        if (!self::jobSpawn($id, ['op' => 'extract', 'archive' => $real, 'dest' => $dest, 'name' => $name, 'single' => $single, 'wrap' => !empty($_POST['wrap']), 'format' => $fmt])) {
             return ['ok' => false, 'error' => 'could not start the job'];
         }
         self::audit('extract', ['archive' => $real, 'dest' => $parent . '/' . ($single !== '' ? $single : $name), 'job' => $id]);

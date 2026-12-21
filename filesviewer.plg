@@ -2,12 +2,12 @@
 <!DOCTYPE PLUGIN [
  <!ENTITY name      "filesviewer">
  <!ENTITY author    "Lazaros Chalkidis">
- <!ENTITY version   "2026.12.21c">
+ <!ENTITY version   "2026.12.21d">
  <!ENTITY branch    "main">
  <!ENTITY gitURL    "https://github.com/leesonaa/unraid-filesviewer">
 <!ENTITY pluginURL "&gitURL;/raw/&branch;/packages/&name;-&version;.txz">
  <!ENTITY selfURL   "https://raw.githubusercontent.com/leesonaa/unraid-filesviewer/&branch;/&name;.plg">
- <!ENTITY md5       "c2bde8f42a3adea5de21260dd7a8e349">
+ <!ENTITY md5       "28182f99ac5fbd259164541de8ef4503">
  <!ENTITY launch    "Settings/FilesViewerSettings">
 ]>
 
@@ -27,6 +27,10 @@ A file browser and manager. Previews files and manages daily tasks. Deletes file
 <![CDATA[
 
 # Files Viewer
+
+## Version 2026.12.21d
+
+- Grid thumbnails are now small cached JPEGs generated on the server instead of the full original files, so image folders (especially on network mounts) load much faster, and revisits are instant.
 
 ## Version 2026.12.21c
 

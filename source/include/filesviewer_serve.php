@@ -89,6 +89,52 @@ $ext  = FilesViewerEndpoint::effectiveExt(basename($real));
 $mime = FilesViewerEndpoint::mimeFor($ext);
 $dl   = isset($_GET['dl']) && (string)$_GET['dl'] === '1';
 
+// ---- cached thumbnails (?thumb=1): small JPEGs so grids don't pull full originals ----
+if (isset($_GET['thumb']) && (string)$_GET['thumb'] === '1' && strpos($mime, 'image/') === 0 && $mime !== 'image/svg+xml') {
+    $st = @stat($real);
+    $dir = sys_get_temp_dir() . '/filesviewer-thumbs';
+    if (!is_dir($dir)) @mkdir($dir, 0700, true);
+    $cf = $dir . '/' . md5($real . '|' . ($st['mtime'] ?? 0) . '|' . ($st['size'] ?? 0)) . '.jpg';
+    if (!is_file($cf) || filesize($cf) < 100) {
+        $tmp = $cf . '.' . getmypid() . '.tmp';
+        $ok = false;
+        $conv = '';
+        foreach (['/usr/bin/convert', '/usr/local/bin/convert'] as $c) if (is_executable($c)) { $conv = $c; break; }
+        if ($conv !== '') {
+            $cmd = 'timeout 30 ' . escapeshellarg($conv) . ' -define jpeg:size=480x480 ' . escapeshellarg($real . '[0]')
+                 . ' -auto-orient -thumbnail 240x240 -background white -alpha remove -quality 78 ' . escapeshellarg('jpg:' . $tmp) . ' 2>/dev/null';
+            @exec($cmd);
+            $ok = is_file($tmp) && filesize($tmp) > 100;
+        }
+        if (!$ok && function_exists('imagecreatetruecolor') && ($st['size'] ?? 0) < 40 * 1000 * 1000) {
+            $img = false;
+            $raw = @file_get_contents($real);
+            if ($raw !== false) $img = @imagecreatefromstring($raw);
+            unset($raw);
+            if ($img) {
+                $w = imagesx($img); $h = imagesy($img); $r = min(240 / max(1, $w), 240 / max(1, $h), 1);
+                $nw = max(1, (int)round($w * $r)); $nh = max(1, (int)round($h * $r));
+                $dst = imagecreatetruecolor($nw, $nh);
+                imagefill($dst, 0, 0, imagecolorallocate($dst, 255, 255, 255));
+                imagecopyresampled($dst, $img, 0, 0, 0, 0, $nw, $nh, $w, $h);
+                $ok = @imagejpeg($dst, $tmp, 78);
+                imagedestroy($img); imagedestroy($dst);
+            }
+        }
+        if ($ok) @rename($tmp, $cf); else @unlink($tmp);
+    }
+    if (is_file($cf)) {
+        header('X-Content-Type-Options: nosniff');
+        header('Content-Type: image/jpeg');
+        header('Cache-Control: private, max-age=86400');
+        header('Content-Length: ' . filesize($cf));
+        fv_stream_setup();
+        readfile($cf);
+        exit;
+    }
+    // generation failed: fall through and serve the original
+}
+
 $size = (int)@filesize($real);
 $fh   = @fopen($real, 'rb');
 if ($fh === false) {

@@ -1,6 +1,10 @@
 
 # Files Viewer
 
+## Version 2026.12.21d
+
+- Grid thumbnails are now small cached JPEGs generated on the server instead of the full original files, so image folders (especially on network mounts) load much faster, and revisits are instant.
+
 ## Version 2026.12.21c
 
 - Drag selected items onto a folder (in the list, grid or tree) to move them.

@@ -685,11 +685,11 @@
     var VIEW_KEY = 'filesviewer:view';
     var _viewMode = (function () { try { return localStorage.getItem(VIEW_KEY) === 'grid' ? 'grid' : 'list'; } catch (e) { return 'list'; } })();
 
-    var THUMB_MAX = 12 * 1000 * 1000, _thumbVids = 0;
+    var THUMB_MAX = 60 * 1000 * 1000, _thumbVids = 0;
     function thumbHtml(e) {
         if (e.is_dir || e.link) return '';
         if (e.category === 'img' && (e.size || 0) <= Math.min(THUMB_MAX, _imgMaxBytes) && !/^(tiff?|heic|heif|psd|raw|cr2|nef|arw|dng)$/i.test(e.ext || ''))
-            return '<img class="fv-ic__thumb" loading="lazy" decoding="async" alt="" src="' + esc(serveUrl(e.path)) + '">';
+            return '<img class="fv-ic__thumb" loading="lazy" decoding="async" alt="" src="' + esc(serveUrl(e.path) + '&thumb=1') + '">';
         if (e.category === 'video' && _thumbVids < 40) {
             _thumbVids++;
             return '<video class="fv-ic__thumb" preload="metadata" muted playsinline tabindex="-1" src="' + esc(serveUrl(e.path)) + '#t=0.5"></video><span class="fv-ic__play">\u25b6</span>';

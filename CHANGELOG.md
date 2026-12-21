@@ -1,6 +1,10 @@
 
 # Files Viewer
 
+## Version 2026.12.21c
+
+- Drag selected items onto a folder (in the list, grid or tree) to move them.
+
 ## Version 2026.12.21b
 
 - Copy / move / extract / compress now run in the background: progress and a cancel button live in the status bar instead of a blocking dialog.

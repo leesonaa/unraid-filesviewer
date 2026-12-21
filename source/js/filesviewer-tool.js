@@ -4197,6 +4197,42 @@
             _selected = sel;
             syncListChecks(); updateSelUi();
         }
+        // ---- drag selected items onto a folder = move ----
+        var drag = null, dropEl = null;
+        function dropTarget(e) {
+            var el = document.elementFromPoint(e.clientX, e.clientY);
+            var t = el && el.closest ? el.closest('.fv-fo__row[data-dir="1"], .fv-ic__item[data-dir="1"], .fv-tr__n:not([data-x])') : null;
+            if (!t) return null;
+            var p = t.getAttribute('data-path');
+            if (!p || drag.paths.indexOf(p) >= 0) return null;
+            if (drag.paths.every(function (q) { return dirName(q) === p; })) return null;
+            for (var i = 0; i < drag.paths.length; i++) if (p.indexOf(drag.paths[i] + '/') === 0) return null;
+            return t;
+        }
+        function dragMove(e) {
+            if (!drag.on) {
+                if (Math.abs(e.clientX - sx) < 5 && Math.abs(e.clientY - sy) < 5) return;
+                drag.on = true;
+                drag.ghost = document.createElement('div'); drag.ghost.className = 'fv-dragghost';
+                drag.ghost.textContent = drag.paths.length > 1 ? drag.paths.length + ' ' + T('items') : baseName(drag.paths[0]);
+                document.body.appendChild(drag.ghost);
+            }
+            drag.ghost.style.left = (e.clientX + 12) + 'px'; drag.ghost.style.top = (e.clientY + 12) + 'px';
+            var t = dropTarget(e);
+            if (t !== dropEl) { if (dropEl) dropEl.classList.remove('fv-droptarget'); dropEl = t; if (t) t.classList.add('fv-droptarget'); }
+        }
+        function dragUp(e) {
+            document.removeEventListener('mousemove', dragMove, true);
+            document.removeEventListener('mouseup', dragUp, true);
+            var d = drag, t = dropEl; drag = null; dropEl = null;
+            if (d.ghost) d.ghost.remove();
+            if (t) t.classList.remove('fv-droptarget');
+            if (!d.on) return;
+            var stop = function (ev) { ev.stopPropagation(); ev.preventDefault(); };
+            window.addEventListener('click', stop, true);
+            setTimeout(function () { window.removeEventListener('click', stop, true); }, 0);
+            if (t) startCopyMove('move', d.paths, t.getAttribute('data-path'), 'rename', false, null);
+        }
         function move(e) {
             if (!down) return;
             if (!active) {
@@ -4232,6 +4268,16 @@
             base = {};
             if (e.ctrlKey || e.metaKey || e.shiftKey) for (var k in _selected) if (Object.prototype.hasOwnProperty.call(_selected, k)) base[k] = true;
             e.preventDefault();
+            var rowEl = e.target.closest && e.target.closest('.fv-fo__row[data-path], .fv-ic__item[data-path]');
+            if (rowEl && !mod && _editMode && !rowEl.classList.contains('fv-fo__row--up') && !rowEl.classList.contains('fv-ic__item--up')) {
+                var rp = rowEl.getAttribute('data-path');
+                if (!_selected[rp]) { _selected = {}; _selected[rp] = true; syncListChecks(); updateSelUi(); }
+                down = false;
+                drag = { paths: selectedPaths(), on: false };
+                document.addEventListener('mousemove', dragMove, true);
+                document.addEventListener('mouseup', dragUp, true);
+                return;
+            }
             document.addEventListener('mousemove', move, true);
             document.addEventListener('mouseup', up, true);
         });

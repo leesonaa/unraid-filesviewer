@@ -1773,6 +1773,15 @@
         else if (cat === 'sheet')                renderSheet(path, name);
         else if (cat === 'ebook')                renderEbook(path, name);
         else if (cat === 'font')                 renderFont(path, name, ext);
+        else if (_editMode && size <= _editMaxBytes) {
+            // unknown type (e.g. .config, no extension): try as text; binary falls back to the info card
+            var gen = _pvGen;
+            fetchJson('filetext', 'path=' + encodeURIComponent(path)).then(function (d) {
+                if (gen !== _pvGen) return;
+                if (!d || !d.ok) { loadMeta(path); return; }
+                openEditor({ path: path, cat: 'code', size: size, name: name, ext: ext }, d.content, d.mtime);
+            }).catch(function () { loadMeta(path); });
+        }
         else                                     loadMeta(path);
     }
 
@@ -1806,6 +1815,7 @@
                         || cat === 'pdf' || cat === 'arch'
                         || (cat === 'img'    && size > 0 && size <= _imgMaxBytes)
                         || cat === 'sqlite'
+                        || (cat !== 'doc' && cat !== 'sheet' && cat !== 'ebook' && cat !== 'font' && cat !== 'img' && size <= _editMaxBytes)
                         || (cat === 'doc'    && size > 0 && size <= _docMaxBytes)
                         || (cat === 'sheet'  && size > 0 && size <= _docMaxBytes)
                         || (cat === 'ebook'  && size > 0 && size <= _ebookMaxBytes)

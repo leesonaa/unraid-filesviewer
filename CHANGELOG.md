@@ -1,6 +1,10 @@
 
 # Files Viewer
 
+## Version 2026.12.21e
+
+- Files with an unknown type (e.g. .config, no extension) are tried as text on open and edited live; real binaries still show the info card.
+
 ## Version 2026.12.21d
 
 - Grid thumbnails are now small cached JPEGs generated on the server instead of the full original files, so image folders (especially on network mounts) load much faster, and revisits are instant.

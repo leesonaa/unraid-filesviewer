@@ -4007,6 +4007,44 @@
         return '<button type="button" class="fv-tb__btn" data-pact="' + id + '"' + ((!b || b.disabled) ? ' disabled' : '') + '>' + esc(label) + '</button>';
     }
 
+    // "which disk" shown inline in the details panel (no dialog)
+    var _diskInfo = {}, _diskBusy = {};
+    function diskInlineHtml(path) {
+        if (!/^\/mnt\/[^\/]+\/.+/.test(path)) return '';
+        var info = _diskInfo[path];
+        if (info === undefined) {
+            if (isUserPath(path)) {
+                return '<div class="fv-props__row"><span>' + esc(T('Which disk')) + '</span><span><a href="#" class="fv-props__lk" data-disk="' + esc(path) + '">' + T('Look') + '</a></span></div>' +
+                       '<div class="fv-props__hint">' + T('A disk that is asleep may wake up.') + '</div>';
+            }
+            diskLoad(path);
+            return '<div class="fv-props__row"><span>' + esc(T('Which disk')) + '</span><span>\u2026</span></div>';
+        }
+        if (info === null) return '';
+        if (info === 'loading') return '<div class="fv-props__row"><span>' + esc(T('Which disk')) + '</span><span>\u2026</span></div>';
+        var rows = info.locations || [];
+        if (!rows.length) return '<div class="fv-props__row"><span>' + esc(T('Which disk')) + '</span><span>\u2014</span></div>';
+        var h = '';
+        for (var i = 0; i < rows.length; i++) {
+            var r = rows[i], bits = [];
+            if (r.device) bits.push(esc(r.device));
+            if (r.bytes > 0) bits.push(formatBytes(r.bytes));
+            if (r.fs) bits.push(esc(r.fs));
+            if (r.temp !== null && r.temp !== undefined) bits.push(r.temp + '\u00b0C');
+            h += '<div class="fv-props__row"><span>' + (i === 0 ? esc(T('Which disk')) : '') + '</span><span><b>' + esc(r.disk) + '</b>' +
+                 (bits.length ? '<br><small>' + bits.join(' \u00b7 ') + '</small>' : '') + (r.id ? '<br><small>' + esc(r.id) + '</small>' : '') + '</span></div>';
+        }
+        if (rows.length > 1 && !info.is_dir) h += '<div class="fv-props__hint">' + T('The same file sits on more than one disk. /mnt/user shows only one of them, the others are stale copies taking space.') + '</div>';
+        return h;
+    }
+    function diskLoad(path) {
+        if (_diskBusy[path]) return;
+        _diskBusy[path] = true; _diskInfo[path] = 'loading';
+        fetchJson('locate', 'path=' + encodeURIComponent(path)).then(function (d) {
+            _diskInfo[path] = (d && d.ok) ? d : null; delete _diskBusy[path]; renderProps();
+        }).catch(function () { _diskInfo[path] = null; delete _diskBusy[path]; renderProps(); });
+    }
+
     function renderProps() {
         if (!_propsEl || _propsEl.hidden) return;
         var ents = [], paths = selectedPaths();
@@ -4023,8 +4061,8 @@
                  propRow(T('Location'), dirName(e.path)) +
                  (e.mtime ? propRow(T('Modified'), fmtDate(e.mtime)) : '') +
                  propRow(T('Owner'), (e.owner || '') + (e.group ? ':' + e.group : '')) +
-                 propRow(T('Mode'), pv) +
-                 '<div class="fv-props__acts">' + (e.is_dir ? '' : propAct('fv-op-download', T('Download'))) + propAct('fv-op-locate', T('Which disk')) + '</div>';
+                 propRow(T('Mode'), pv) + diskInlineHtml(e.path) +
+                 '<div class="fv-props__acts">' + (e.is_dir ? '' : propAct('fv-op-download', T('Download'))) + '</div>';
         } else if (ents.length > 1) {
             var sz = 0, nd = 0, nf = 0;
             for (var k = 0; k < ents.length; k++) { if (ents[k].is_dir) nd++; else { nf++; sz += ents[k].size || 0; } }
@@ -4039,11 +4077,13 @@
                  '<div class="fv-props__name">' + esc(baseName(_currentPath) || _currentPath) + '</div>' +
                  propRow(T('Location'), _currentPath) +
                  propRow(T('Folder'), String(dirs)) + propRow(T('File'), String(_lastEntries.length - dirs)) +
-                 '<div class="fv-props__acts">' + propAct('fv-op-locate', T('Which disk')) + '</div>';
+                 diskInlineHtml(_currentPath);
         } else {
             h += '<div class="fv-props__none">' + T('Select a file to see its details.') + '</div>';
         }
         _propsEl.innerHTML = h;
+        var lk = _propsEl.querySelector('.fv-props__lk');
+        if (lk) lk.addEventListener('click', function (ev) { ev.preventDefault(); diskLoad(lk.getAttribute('data-disk')); renderProps(); });
     }
 
     function renderStatus() {

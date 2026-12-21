@@ -2181,3 +2181,7 @@ a.fv-nav__btn { display: inline-flex; align-items: center; justify-content: cent
 .fv-ed__wrap--hl .fv-ed__hl{display:block}
 .fv-ed__wrap--hl .fv-editor{color:transparent !important;-webkit-text-fill-color:transparent;caret-color:var(--fv-text)}
 .fv-ed__wrap--hl .fv-editor::selection{background:rgba(66,133,244,.35);-webkit-text-fill-color:transparent}
+
+.fv-props__row small{color:var(--fv-text-dim);font-size:1.05rem}
+.fv-props__hint{margin:-.3rem 0 .9rem;font-size:1.05rem;color:var(--fv-text-dim);line-height:1.4}
+.fv-props__lk{color:var(--fv-accent);text-decoration:none}

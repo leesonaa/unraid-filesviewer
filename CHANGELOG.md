@@ -1,6 +1,10 @@
 
 # Files Viewer
 
+## Version 2026.12.21n
+
+- The details panel now shows which disk holds the item inline (disk, device, size, filesystem, temperature) instead of a button that opened a dialog. Paths under /mnt/user show a "Look" link so sleeping disks are not woken unasked.
+
 ## Version 2026.12.21m
 
 - Type-ahead in the file list: press letters to jump to and select the entry whose name starts with them; press the same letter again to cycle through matches.

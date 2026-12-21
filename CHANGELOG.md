@@ -1,6 +1,10 @@
 
 # Files Viewer
 
+## Version 2026.12.21k
+
+- JSON check: a trailing comma is reported on the comma's own line instead of the following bracket.
+
 ## Version 2026.12.21j
 
 - Editor syntax check while typing: JSON and YAML in the browser (bundled js-yaml), PHP / shell / Python on the server (php -l, bash -n, python ast). A bar above the editor shows OK or the first error with its line; click it to jump there. Saving is never blocked.

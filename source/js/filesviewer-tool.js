@@ -3619,22 +3619,23 @@
             ws();
             var c = t[i];
             if (c === '{') {
-                i++; ws();
+                i++; ws(); var comma = -1;
                 if (t[i] === '}') { i++; return; }
                 for (;;) {
-                    ws(); if (t[i] !== '"') bad(tokDesc()); str(); ws();
+                    ws(); if (t[i] !== '"') { if (t[i] === '}' && comma >= 0) { i = comma; bad(T('trailing comma')); } bad(tokDesc()); } str(); ws();
                     if (t[i] !== ':') bad(tokDesc()); i++; val(); ws();
-                    if (t[i] === ',') { i++; continue; }
+                    if (t[i] === ',') { comma = i; i++; continue; }
                     if (t[i] === '}') { i++; return; }
                     bad(tokDesc());
                 }
             }
             if (c === '[') {
-                i++; ws();
+                i++; ws(); var comma = -1;
                 if (t[i] === ']') { i++; return; }
                 for (;;) {
+                    ws(); if (t[i] === ']' && comma >= 0) { i = comma; bad(T('trailing comma')); }
                     val(); ws();
-                    if (t[i] === ',') { i++; continue; }
+                    if (t[i] === ',') { comma = i; i++; continue; }
                     if (t[i] === ']') { i++; return; }
                     bad(tokDesc());
                 }

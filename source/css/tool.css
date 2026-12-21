@@ -2167,3 +2167,4 @@ a.fv-nav__btn { display: inline-flex; align-items: center; justify-content: cent
 
 .fv-dragghost{position:fixed;z-index:99999;pointer-events:none;padding:.25rem .7rem;border-radius:4px;background:#1e63c4;color:#fff;font-size:1.2rem;box-shadow:0 2px 8px rgba(0,0,0,.3);max-width:24rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fv-wrapper .fv-droptarget,.fv-wrapper .fv-droptarget td{background:rgba(30,99,196,.22) !important;outline:2px solid #1e63c4;outline-offset:-2px}
+.fv-ed__find[hidden]{display:none !important}

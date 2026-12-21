@@ -1,6 +1,10 @@
 
 # Files Viewer
 
+## Version 2026.12.21g
+
+- Editor find/replace bar is hidden until opened and its close button now works.
+
 ## Version 2026.12.21f
 
 - Settings page is now fully translated into Chinese (built-in strings, used when the Unraid language is Chinese).

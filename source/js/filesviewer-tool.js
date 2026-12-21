@@ -3555,7 +3555,8 @@
               '</div>' +
               '<div class="fv-ed__lint" id="fv-ed-lint" hidden></div>' +
               '<div class="fv-ed__box"><pre class="fv-ed__gutter" id="fv-ed-gutter" aria-hidden="true"></pre>' +
-                '<textarea id="fv-editor" class="fv-editor" spellcheck="false" wrap="off"></textarea></div>' +
+                '<div class="fv-ed__wrap"><pre class="fv-ed__hl" id="fv-ed-hl" aria-hidden="true"><code></code></pre>' +
+                '<textarea id="fv-editor" class="fv-editor" spellcheck="false" wrap="off"></textarea></div></div>' +
               '<div class="fv-ed__status" id="fv-ed-status"></div>' +
             '</div>';
         var ta = document.getElementById('fv-editor');
@@ -3570,7 +3571,47 @@
         ta.scrollTop = 0;
         if (ta.fvStatus) ta.fvStatus();
         lintSoon(true);
+        hlSoon(true);
     }
+
+    // ---- syntax highlighting while editing (highlight.js drawn under a transparent textarea) ----
+    var HL_LANG = { json: 'json', yml: 'yaml', yaml: 'yaml', html: 'xml', htm: 'xml', xml: 'xml', svg: 'xml', plist: 'xml', py: 'python', sh: 'bash', bash: 'bash', zsh: 'bash',
+        php: 'php', phtml: 'php', page: 'php', c: 'c', h: 'c', cpp: 'cpp', cc: 'cpp', cxx: 'cpp', hpp: 'cpp', hh: 'cpp', go: 'go', js: 'javascript', mjs: 'javascript', cjs: 'javascript',
+        ts: 'typescript', css: 'css', scss: 'scss', less: 'less', ini: 'ini', conf: 'ini', cfg: 'ini', toml: 'toml', md: 'markdown', markdown: 'markdown', sql: 'sql', rs: 'rust',
+        java: 'java', cs: 'csharp', rb: 'ruby', lua: 'lua', pl: 'perl', diff: 'diff', patch: 'diff', kt: 'kotlin', swift: 'swift', r: 'r', vb: 'vbnet', ps1: 'powershell',
+        makefile: 'makefile', mk: 'makefile', env: 'ini', service: 'ini', desktop: 'ini', log: '' };
+    var _hlTimer = null, HL_MAX = 400 * 1000;
+    function hlLang(text) {
+        var ext = ((_editCtx && _editCtx.ext) || '').toLowerCase();
+        if (Object.prototype.hasOwnProperty.call(HL_LANG, ext)) return HL_LANG[ext];
+        var t = text.slice(0, 2000).replace(/^\s+/, '');
+        if (t.charAt(0) === '#' && t.charAt(1) === '!') return /python/.test(t.split('\n')[0]) ? 'python' : 'bash';
+        if (t.charAt(0) === '{' || t.charAt(0) === '[') return 'json';
+        if (t.slice(0, 5) === '<?xml' || t.slice(0, 5).toLowerCase() === '<html' || t.slice(0, 9).toLowerCase() === '<!doctype') return 'xml';
+        if (t.slice(0, 5) === '<?php') return 'php';
+        return '';
+    }
+    function hlScroll(ta) {
+        var hl = document.getElementById('fv-ed-hl');
+        if (hl) { hl.scrollTop = ta.scrollTop; hl.scrollLeft = ta.scrollLeft; }
+    }
+    function hlSoon(now) {
+        if (_hlTimer) clearTimeout(_hlTimer);
+        _hlTimer = setTimeout(function () {
+            _hlTimer = null;
+            var ta = document.getElementById('fv-editor'), hl = document.getElementById('fv-ed-hl');
+            if (!_editing || !ta || !hl) return;
+            var box = hl.parentNode, text = ta.value, lang = '';
+            if (window.hljs && text.length <= HL_MAX) lang = hlLang(text);
+            if (!lang || !window.hljs.getLanguage(lang)) { box.classList.remove('fv-ed__wrap--hl'); hl.firstChild.textContent = ''; return; }
+            var html;
+            try { html = window.hljs.highlight(text, { language: lang, ignoreIllegals: true }).value; } catch (e) { box.classList.remove('fv-ed__wrap--hl'); return; }
+            hl.firstChild.innerHTML = html + '\n';
+            box.classList.add('fv-ed__wrap--hl');
+            hlScroll(ta);
+        }, now ? 0 : (ta_len() > 100000 ? 400 : 80));
+    }
+    function ta_len() { var t = document.getElementById('fv-editor'); return t ? t.value.length : 0; }
 
     // ---- syntax check while editing (json / yaml in the browser, php / sh / py on the server) ----
     var _lintTimer = null, _lintGen = 0;
@@ -3717,8 +3758,8 @@
                                      (ta.selectionEnd > pos ? ' \u00b7 ' + tf('%s selected', ta.selectionEnd - pos) : '') +
                                      (editorDirty() ? ' \u00b7 ' + T('modified') : '');
         }
-        ta.addEventListener('scroll', function () { gutter.scrollTop = ta.scrollTop; });
-        ta.addEventListener('input', function () { renumber(); status(); edRecount(); autoSaveSoon(); lintSoon(); });
+        ta.addEventListener('scroll', function () { gutter.scrollTop = ta.scrollTop; hlScroll(ta); });
+        ta.addEventListener('input', function () { renumber(); status(); edRecount(); autoSaveSoon(); lintSoon(); hlSoon(); });
         ta.addEventListener('keyup', status);
         ta.addEventListener('click', status);
         ta.addEventListener('select', status);

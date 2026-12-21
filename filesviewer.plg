@@ -2,12 +2,12 @@
 <!DOCTYPE PLUGIN [
  <!ENTITY name      "filesviewer">
  <!ENTITY author    "Lazaros Chalkidis">
- <!ENTITY version   "2026.12.21k">
+ <!ENTITY version   "2026.12.21l">
  <!ENTITY branch    "main">
  <!ENTITY gitURL    "https://github.com/leesonaa/unraid-filesviewer">
 <!ENTITY pluginURL "&gitURL;/raw/&branch;/packages/&name;-&version;.txz">
  <!ENTITY selfURL   "https://raw.githubusercontent.com/leesonaa/unraid-filesviewer/&branch;/&name;.plg">
- <!ENTITY md5       "019b0d0d488e8cf7c0006290bce4cec0">
+ <!ENTITY md5       "da0a22c39e7e7938da1d730b0e60ce5c">
  <!ENTITY launch    "Settings/FilesViewerSettings">
 ]>
 
@@ -27,6 +27,10 @@ A file browser and manager. Previews files and manages daily tasks. Deletes file
 <![CDATA[
 
 # Files Viewer
+
+## Version 2026.12.21l
+
+- Editor now has live syntax highlighting (JSON, YAML, HTML/XML, Python, shell, PHP, C/C++, Go, JS/TS, CSS, INI, SQL, Rust, Java, Markdown and more; type is detected from the extension or content). Files over 400 KB stay plain for speed.
 
 ## Version 2026.12.21k
 

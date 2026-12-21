@@ -1,6 +1,10 @@
 
 # Files Viewer
 
+## Version 2026.12.21l
+
+- Editor now has live syntax highlighting (JSON, YAML, HTML/XML, Python, shell, PHP, C/C++, Go, JS/TS, CSS, INI, SQL, Rust, Java, Markdown and more; type is detected from the extension or content). Files over 400 KB stay plain for speed.
+
 ## Version 2026.12.21k
 
 - JSON check: a trailing comma is reported on the comma's own line instead of the following bracket.

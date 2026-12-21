@@ -741,7 +741,7 @@ final class FilesViewerEndpoint
         return ['ok' => true, 'job' => $id];
     }
 
-    private const WRITE_ACTIONS = ['create','rename','delete','save','move','copy','chmod','chown','upload','upload_cancel','job_cancel','recycle_restore','recycle_purge','space_start','fav_toggle','extract','compress','zip_info','search_start','newperms','checksum_start','shell'];
+    private const WRITE_ACTIONS = ['create','rename','delete','save','move','copy','chmod','chown','upload','upload_cancel','job_cancel','recycle_restore','recycle_purge','space_start','fav_toggle','extract','compress','zip_info','search_start','newperms','checksum_start','shell','lint'];
     private const AUDIT_LOG     = '/var/log/filesviewer.log';
     private const EDIT_MAX_BYTES = 2097152;
 
@@ -2099,6 +2099,54 @@ final class FilesViewerEndpoint
         return $dir . '/' . $name . ' (' . uniqid() . ')' . $ext;
     }
 
+    /** Syntax check of editor content (php / sh / py). Content is written to a private temp file and removed again. */
+    private static function opLint(): array
+    {
+        $ext = strtolower(preg_replace('/[^a-z0-9]/i', '', (string)($_POST['ext'] ?? '')));
+        $content = (string)($_POST['content'] ?? '');
+        if (strlen($content) > self::EDIT_MAX_BYTES) return ['ok' => true, 'supported' => false];
+        $bin = static function (array $names): string {
+            foreach ($names as $n) foreach (['/usr/bin/', '/usr/local/bin/', '/bin/'] as $d) if (is_executable($d . $n)) return $d . $n;
+            return '';
+        };
+        $tmp = tempnam(sys_get_temp_dir(), 'fvlint');
+        if ($tmp === false) return ['ok' => true, 'supported' => false];
+        @chmod($tmp, 0600);
+        file_put_contents($tmp, $content);
+        $out = []; $rc = 0; $errors = []; $supported = true;
+        try {
+            if ($ext === 'php' || $ext === 'phtml' || $ext === 'page') {
+                $b = $bin(['php']);
+                if ($b === '') { $supported = false; }
+                else {
+                    @exec('timeout 10 ' . escapeshellarg($b) . ' -d display_errors=1 -d error_reporting=E_ALL -l ' . escapeshellarg($tmp) . ' 2>&1', $out, $rc);
+                    if ($rc !== 0) foreach ($out as $l) if (preg_match('/^(?:PHP )?(?:Parse|Fatal) error:\s*(.*?) in .* on line (\d+)/i', $l, $m)) { $errors[] = ['line' => (int)$m[2], 'message' => trim($m[1])]; break; }
+                }
+            } elseif ($ext === 'sh' || $ext === 'bash' || $ext === 'zsh' || $ext === 'rc' || $ext === 'cron') {
+                $b = $bin(['bash']);
+                if ($b === '') { $supported = false; }
+                else {
+                    @exec('timeout 10 ' . escapeshellarg($b) . ' -n ' . escapeshellarg($tmp) . ' 2>&1', $out, $rc);
+                    if ($rc !== 0) foreach ($out as $l) if (preg_match('/line (\d+):\s*(.*)$/', $l, $m)) { $errors[] = ['line' => (int)$m[1], 'message' => trim($m[2])]; break; }
+                }
+            } elseif ($ext === 'py') {
+                $b = $bin(['python3', 'python']);
+                if ($b === '') { $supported = false; }
+                else {
+                    $code = "import sys,ast\ntry:\n ast.parse(open(sys.argv[1],'rb').read(), 'x')\nexcept SyntaxError as e:\n print('%s|%s' % (e.lineno or 1, e.msg)); sys.exit(1)";
+                    @exec('timeout 10 ' . escapeshellarg($b) . ' -c ' . escapeshellarg($code) . ' ' . escapeshellarg($tmp) . ' 2>&1', $out, $rc);
+                    if ($rc !== 0) foreach ($out as $l) if (preg_match('/^(\d+)\|(.*)$/', $l, $m)) { $errors[] = ['line' => (int)$m[1], 'message' => trim($m[2])]; break; }
+                }
+            } else {
+                $supported = false;
+            }
+            if ($supported && $rc !== 0 && !$errors && $rc !== 124) $errors[] = ['line' => 1, 'message' => trim((string)($out[0] ?? 'syntax error'))];
+        } finally {
+            @unlink($tmp);
+        }
+        return ['ok' => true, 'supported' => $supported, 'errors' => $errors];
+    }
+
     private static function opUploadCancel(): array
     {
         $uid = (string)($_POST['uid'] ?? $_GET['uid'] ?? '');
@@ -2181,6 +2229,7 @@ final class FilesViewerEndpoint
             case 'newperms':      self::respond(self::opNewPerms());    return;
             case 'checksum_start': self::respond(self::opChecksumStart()); return;
             case 'shell':          self::respond(self::opShell());         return;
+            case 'lint':           self::respond(self::opLint());          return;
 
             default:
                 self::respond(['ok' => false, 'error' => 'unknown action'], 400);

@@ -3553,6 +3553,7 @@
                 '<button type="button" class="fv-btn fv-ed__b" id="fv-ed-repall">' + T('Replace all') + '</button>' +
                 '<button type="button" class="fv-btn fv-ed__b fv-ed__x" id="fv-ed-close" title="' + T('Close') + '">\u00d7</button>' +
               '</div>' +
+              '<div class="fv-ed__lint" id="fv-ed-lint" hidden></div>' +
               '<div class="fv-ed__box"><pre class="fv-ed__gutter" id="fv-ed-gutter" aria-hidden="true"></pre>' +
                 '<textarea id="fv-editor" class="fv-editor" spellcheck="false" wrap="off"></textarea></div>' +
               '<div class="fv-ed__status" id="fv-ed-status"></div>' +
@@ -3568,7 +3569,133 @@
         ta.setSelectionRange(0, 0);
         ta.scrollTop = 0;
         if (ta.fvStatus) ta.fvStatus();
+        lintSoon(true);
     }
+
+    // ---- syntax check while editing (json / yaml in the browser, php / sh / py on the server) ----
+    var _lintTimer = null, _lintGen = 0;
+    function lintKind() {
+        var ext = ((_editCtx && _editCtx.ext) || '').toLowerCase();
+        if (ext === 'json') return 'json';
+        if (ext === 'yml' || ext === 'yaml') return 'yaml';
+        if (/^(php|phtml|sh|bash|zsh|py)$/.test(ext)) return 'server';
+        return '';
+    }
+    function lintShow(res) {
+        var el = document.getElementById('fv-ed-lint');
+        if (!el) return;
+        if (!res) { el.hidden = true; el.className = 'fv-ed__lint'; return; }
+        el.hidden = false;
+        if (res.error) {
+            el.className = 'fv-ed__lint fv-ed__lint--err';
+            el.setAttribute('data-line', res.line || 1);
+            el.textContent = '\u26a0 ' + T('Syntax error') + ' \u00b7 ' + tf('line %s', res.line || 1) + ': ' + res.error;
+            el.title = T('Click to jump to the line');
+        } else {
+            el.className = 'fv-ed__lint fv-ed__lint--ok';
+            el.removeAttribute('data-line');
+            el.textContent = '\u2713 ' + T('Syntax OK');
+            el.title = '';
+        }
+    }
+    // small strict JSON scanner: JSON.parse's message no longer carries a position in current browsers
+    function jsonErrAt(t) {
+        var i = 0, n = t.length;
+        function ws() { while (i < n && ' \t\r\n'.indexOf(t[i]) >= 0) i++; }
+        function bad(msg) { var e = new Error(msg); e.pos = i; throw e; }
+        function tokDesc() { return i >= n ? T('unexpected end of data') : tf('unexpected %s', "'" + t[i] + "'"); }
+        function str() {
+            i++;
+            while (i < n) {
+                var c = t[i];
+                if (c === '"') { i++; return; }
+                if (c === '\\') { i++; if ('"\\/bfnrtu'.indexOf(t[i]) < 0) bad(T('bad escape')); if (t[i] === 'u') { if (!/^[0-9a-fA-F]{4}$/.test(t.substr(i + 1, 4))) bad(T('bad escape')); i += 4; } i++; continue; }
+                if (c < ' ') bad(T('control character in string'));
+                i++;
+            }
+            bad(T('unterminated string'));
+        }
+        function val() {
+            ws();
+            var c = t[i];
+            if (c === '{') {
+                i++; ws();
+                if (t[i] === '}') { i++; return; }
+                for (;;) {
+                    ws(); if (t[i] !== '"') bad(tokDesc()); str(); ws();
+                    if (t[i] !== ':') bad(tokDesc()); i++; val(); ws();
+                    if (t[i] === ',') { i++; continue; }
+                    if (t[i] === '}') { i++; return; }
+                    bad(tokDesc());
+                }
+            }
+            if (c === '[') {
+                i++; ws();
+                if (t[i] === ']') { i++; return; }
+                for (;;) {
+                    val(); ws();
+                    if (t[i] === ',') { i++; continue; }
+                    if (t[i] === ']') { i++; return; }
+                    bad(tokDesc());
+                }
+            }
+            if (c === '"') { str(); return; }
+            var m = /^(-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null)/.exec(t.slice(i, i + 400));
+            if (!m) bad(tokDesc());
+            i += m[0].length;
+        }
+        try { val(); ws(); if (i < n) bad(T('extra data after the value')); return null; }
+        catch (e) { if (e.pos === undefined) return null; return { error: e.message, line: t.slice(0, Math.min(e.pos, n)).split('\n').length }; }
+    }
+    function lintJson(text) {
+        if (!text.trim()) return null;
+        try { JSON.parse(text); return null; } catch (e) {
+            return jsonErrAt(text) || { error: String(e.message), line: 1 };
+        }
+    }
+    function lintYaml(text) {
+        if (!text.trim()) return null;
+        if (!window.jsyaml) return false;
+        try { window.jsyaml.loadAll(text); return null; } catch (e) {
+            return { error: String(e.reason || e.message).split('\n')[0], line: e.mark ? e.mark.line + 1 : 1 };
+        }
+    }
+    function lintSoon(now) {
+        if (_lintTimer) clearTimeout(_lintTimer);
+        var kind = lintKind();
+        if (!kind) { lintShow(null); return; }
+        _lintTimer = setTimeout(function () {
+            _lintTimer = null;
+            var ta = document.getElementById('fv-editor');
+            if (!_editing || !ta) return;
+            var text = ta.value, gen = ++_lintGen, r;
+            if (kind === 'json') r = lintJson(text);
+            else if (kind === 'yaml') r = lintYaml(text);
+            if (kind !== 'server') { lintShow(r === false ? null : (r || {})); return; }
+            if (!text.trim()) { lintShow(null); return; }
+            postJson('lint', { ext: _editCtx.ext, content: text }).then(function (d) {
+                if (gen !== _lintGen || !d || !d.ok) return;
+                if (!d.supported) { lintShow(null); return; }
+                var er = d.errors && d.errors[0];
+                lintShow(er ? { error: er.message, line: er.line } : {});
+            }).catch(function () {});
+        }, now ? 50 : (kind === 'server' ? 900 : 400));
+    }
+    function lintJump(line) {
+        var ta = document.getElementById('fv-editor');
+        if (!ta) return;
+        var lines = ta.value.split('\n'), off = 0;
+        for (var i = 0; i < line - 1 && i < lines.length; i++) off += lines[i].length + 1;
+        ta.focus();
+        ta.setSelectionRange(off, off + (lines[line - 1] || '').length);
+        var lh = parseFloat(getComputedStyle(ta).lineHeight) || 18;
+        ta.scrollTop = Math.max(0, (line - 4) * lh);
+        var g = document.getElementById('fv-ed-gutter'); if (g) g.scrollTop = ta.scrollTop;
+    }
+    document.addEventListener('click', function (e) {
+        var el = e.target.closest ? e.target.closest('.fv-ed__lint--err') : null;
+        if (el) lintJump(+el.getAttribute('data-line') || 1);
+    });
 
     function edBind(ta) {
         var gutter = document.getElementById('fv-ed-gutter');
@@ -3590,7 +3717,7 @@
                                      (editorDirty() ? ' \u00b7 ' + T('modified') : '');
         }
         ta.addEventListener('scroll', function () { gutter.scrollTop = ta.scrollTop; });
-        ta.addEventListener('input', function () { renumber(); status(); edRecount(); autoSaveSoon(); });
+        ta.addEventListener('input', function () { renumber(); status(); edRecount(); autoSaveSoon(); lintSoon(); });
         ta.addEventListener('keyup', status);
         ta.addEventListener('click', status);
         ta.addEventListener('select', status);

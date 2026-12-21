@@ -335,5 +335,15 @@
  "Which field decides the order of entries. Clicking a column header in the table view overrides this for that browser": "决定条目排序的字段。在表格视图中点击列标题，会在该浏览器上覆盖此设置",
  "part of VIEWERS Suite": "VIEWERS 套件的一部分",
  "Replace with": "替换为",
- "Extract to a same-name folder": "解压到同名文件夹"
+ "Extract to a same-name folder": "解压到同名文件夹",
+ "Syntax error": "语法错误",
+ "Syntax OK": "语法正确",
+ "line %s": "第 %s 行",
+ "Click to jump to the line": "点击跳转到该行",
+ "unexpected end of data": "数据意外结束",
+ "unexpected %s": "意外的 %s",
+ "bad escape": "转义字符无效",
+ "control character in string": "字符串中含有控制字符",
+ "unterminated string": "字符串未结束",
+ "extra data after the value": "值之后还有多余内容"
 }

@@ -219,6 +219,7 @@ $tool_config_json = json_encode($tool_config, JSON_UNESCAPED_SLASHES | JSON_HEX_
 <script defer src="/plugins/filesviewer/js/vendor/highlight.min.js<?= $asset_v ?>"></script>
 <script defer src="/plugins/filesviewer/js/vendor/marked.umd.js<?= $asset_v ?>"></script>
 <script defer src="/plugins/filesviewer/js/vendor/purify.min.js<?= $asset_v ?>"></script>
+<script defer src="/plugins/filesviewer/js/vendor/js-yaml.min.js<?= $asset_v ?>"></script>
 <script defer src="/plugins/filesviewer/js/filesviewer-tool.js<?= $asset_v ?>"></script>
 
 <script>

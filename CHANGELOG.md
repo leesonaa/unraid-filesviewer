@@ -1,6 +1,10 @@
 
 # Files Viewer
 
+## Version 2026.12.21j
+
+- Editor syntax check while typing: JSON and YAML in the browser (bundled js-yaml), PHP / shell / Python on the server (php -l, bash -n, python ast). A bar above the editor shows OK or the first error with its line; click it to jump there. Saving is never blocked.
+
 ## Version 2026.12.21i
 
 - Right-click an archive: "Extract to a same-name folder" unpacks next to it into a folder named after the archive, even when it holds a single item.

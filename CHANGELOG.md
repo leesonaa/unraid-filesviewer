@@ -1,6 +1,11 @@
 
 # Files Viewer
 
+## Version 2026.12.20i
+
+### Changed
+- Cleaner top row: uniform flat icon buttons, joined view switch, path bar with built-in search
+
 ## Version 2026.12.20h
 
 ### Changed

@@ -2134,3 +2134,30 @@ a.fv-nav__btn { display: inline-flex; align-items: center; justify-content: cent
 .fv-wrapper .fv-grid, .fv-wrapper .fv-main { min-height: 0; }
 .fv-wrapper .fv-term { max-height: 70%; }
 .fv-wrapper .fv-status { flex: 0 0 auto; }
+
+/* ============ refined top row ============================================ */
+.fv-nav { align-items: center; gap: .2rem; padding: .8rem 1.2rem !important; }
+.fv-nav .fv-nav__btn, .fv-nav .fv-tb__icon, .fv-nav .fv-seg__btn {
+  box-sizing: border-box; width: 3.4rem !important; min-width: 3.4rem !important; height: 3.4rem !important; flex: 0 0 3.4rem;
+  padding: 0 !important; margin: 0 !important; border: 0 !important; border-radius: 6px !important;
+  background: transparent !important; box-shadow: none !important; color: var(--fv-text-mid) !important;
+  display: inline-flex !important; align-items: center; justify-content: center; line-height: 1;
+}
+.fv-nav .fv-nav__btn:hover:not(:disabled), .fv-nav .fv-tb__icon:hover, .fv-nav .fv-seg__btn:hover { background: var(--fv-bg-subtle) !important; color: var(--fv-text) !important; }
+.fv-dsm .fv-nav .fv-nav__btn:hover:not(:disabled), .fv-dsm .fv-nav .fv-tb__icon:hover, .fv-dsm .fv-nav .fv-seg__btn:hover { background: #eaf0f8 !important; color: #1e63c4 !important; }
+.fv-nav .fv-nav__btn:disabled { opacity: .3; }
+.fv-nav .fv-seg__btn[aria-pressed="true"], .fv-nav .fv-tb__icon[aria-pressed="true"] { background: var(--fv-sel, #dbe9fb) !important; color: var(--fv-accent) !important; }
+.fv-nav .fv-nav__btn svg, .fv-nav .fv-tb__icon svg, .fv-nav .fv-seg__btn svg { width: 18px; height: 18px; display: block; }
+.fv-nav .fv-seg { display: inline-flex; gap: .2rem; padding: .2rem; margin-left: 1rem; border: 1px solid var(--fv-border-subtle); border-radius: 8px; }
+.fv-nav .fv-seg .fv-seg__btn { width: 3rem !important; min-width: 3rem !important; height: 3rem !important; flex-basis: 3rem; }
+.fv-nav .fv-tb__end { gap: .2rem; margin-left: 0; }
+.fv-nav .fv-tb__end > .fv-tb__icon { margin-left: .6rem !important; }
+.fv-nav #fv-look { margin-left: .6rem !important; }
+.fv-nav__path { height: 3.4rem; margin: 0 0 0 .8rem; padding: 0 .4rem 0 1.2rem; border-radius: 8px; flex: 1 1 24rem; }
+.fv-nav__path .fv-star { width: 3rem; height: 3rem; border: 0 !important; background: transparent !important; }
+.fv-nav__path .fv-tb__search { flex: 0 0 22rem; height: 2.2rem; display: flex; align-items: center; margin: 0 0 0 .6rem; padding-left: .4rem; }
+.fv-nav__path .fv-tb__search .fv-filter__input, .fv-dsm .fv-nav__path .fv-tb__search .fv-filter__input {
+  height: 3rem; width: 100%; font-size: 1.3rem; color: var(--fv-text) !important; padding-left: 3.2rem !important;
+}
+.fv-nav__path .fv-tb__search .fv-filter__input::placeholder { color: var(--fv-text-dim) !important; opacity: 1; }
+.fv-crumbs { font-size: 1.3rem; }
